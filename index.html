@@ -20,6 +20,7 @@
 :root{color-scheme:dark;--app:#101010;--dock:#1c1c1c;--chip:#242424;--ink:#f2f2f2;--dim:#9a9a9a;--W:min(100vw,440px);--dockH:calc(74px + env(safe-area-inset-bottom,0px));--capT:calc(env(safe-area-inset-top,0px) + 2px);--cardT:calc(var(--capT) + 56px);--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overscroll-behavior:none}
+@media (display-mode:standalone){html{height:100vh;min-height:calc(100% + env(safe-area-inset-top,0px))}body{height:100%}}
 body{background:var(--app);color:var(--ink);font:16px/22px Inter,system-ui,sans-serif;letter-spacing:-.011em;overflow:hidden;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
@@ -31,6 +32,9 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.67;str
 /* top right: one floating capsule, search + the current filter (like Substack) */
 .badge{min-width:26px;height:22px;padding:0 7px;border-radius:7px;background:var(--chip);color:#cfcfcf;font-size:12px;font-weight:500;display:inline-grid;place-items:center}
 .cap2{position:fixed;z-index:45;top:var(--capT);right:max(12px,calc(50vw - var(--W) / 2 + 12px));height:44px;padding:0 4px;border-radius:22px;display:flex;align-items:center;gap:2px;color:#f2f2f2;background:rgba(38,38,38,.62);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:0 0 0 .5px rgba(255,255,255,.08),0 6px 20px rgba(0,0,0,.3)}
+.undo{position:fixed;z-index:45;top:var(--capT);left:max(12px,calc(50vw - var(--W) / 2 + 12px));width:44px;height:44px;border-radius:22px;display:grid;place-items:center;color:#f2f2f2;transition:opacity .2s,transform .2s var(--ease);background:rgba(38,38,38,.62);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:0 0 0 .5px rgba(255,255,255,.08),0 6px 20px rgba(0,0,0,.3)}
+.undo:active{transform:scale(.92)}
+.undo[disabled]{opacity:0;pointer-events:none;transform:scale(.8)}
 .cap2 button{height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center}
 .cap2 button:active{background:rgba(255,255,255,.1)}
 .srch{width:36px}
@@ -55,10 +59,12 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.67;str
 .card{flex:0 0 calc(var(--W) - 48px);height:100%;scroll-snap-align:center;scroll-snap-stop:always;border-radius:20px;padding:5px 6px 0;display:flex;flex-direction:column;background:var(--cb);color:var(--ck);overflow:hidden;position:relative;user-select:none;-webkit-user-select:none;transition:flex-basis .35s var(--ease),margin .35s var(--ease),opacity .25s}
 .card.gone{flex-basis:0;margin-right:-12px;opacity:0;padding:0}
 .card{--t2:color-mix(in srgb,var(--ck) 84%,var(--cb));--t3:color-mix(in srgb,var(--ck) 70%,var(--cb));--soft:color-mix(in srgb,var(--ck) 10%,transparent)}
-.cimg{position:relative;flex:none;height:clamp(140px,35%,250px);border-radius:14px;overflow:hidden;background:var(--ci)}
+.cimg{cursor:pointer;position:relative;flex:none;height:clamp(140px,35%,250px);border-radius:14px;overflow:hidden;background:var(--ci)}
 .cimg img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none}
 .glyph{position:absolute;right:14px;bottom:-26px;font-size:150px;line-height:1;font-weight:600;letter-spacing:-.05em;color:color-mix(in srgb,var(--ck) 16%,transparent)}
-.tags{position:absolute;left:10px;bottom:10px;right:10px;display:flex;flex-wrap:wrap-reverse;gap:6px}
+.cimg .go{position:absolute;right:10px;bottom:10px;width:34px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(0,0,0,.3);color:#fff;-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+.cimg .go svg.i{width:16px;height:16px}
+.tags{position:absolute;left:10px;bottom:10px;right:54px;display:flex;flex-wrap:wrap-reverse;gap:6px}
 .tag{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 8px;border-radius:10px;background:rgba(0,0,0,.3);color:#fff;font-size:13px;font-weight:500;letter-spacing:-.01em;-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
 .tag svg.i{width:16px;height:16px}
 .ctabs{flex:none;display:flex;gap:2px;padding:12px 9px 8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
@@ -179,12 +185,17 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.67;str
 #sugg button:hover,#sugg button:focus-visible{background:#1f1f1f}
 #sugg i{font-style:normal;font-size:13px;color:var(--dim);margin-left:auto;flex:none}
 #sugg .hd{font-size:13px;font-weight:500;color:var(--dim);padding:12px 12px 4px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top,0px));z-index:90;background:#ececec;color:#141414;box-shadow:0 8px 28px rgba(0,0,0,.4);padding:10px 16px;border-radius:14px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px)}
+#toast{position:fixed;left:max(16px,calc(50vw - var(--W) / 2 + 16px));max-width:calc(var(--W) - 150px);top:var(--capT);min-height:44px;display:flex;align-items:center;z-index:90;background:#ececec;color:#141414;box-shadow:0 8px 28px rgba(0,0,0,.4);padding:10px 16px;border-radius:22px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px)}
 #toast.show{opacity:1}
+#toast.act{pointer-events:auto;display:flex;align-items:center;gap:14px;padding:4px 4px 4px 16px}
+#toast button{height:34px;padding:0 12px;border-radius:10px;background:#141414;color:#f2f2f2;font-size:14px;font-weight:500}
+.fly .rdmark{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);height:44px;padding:0 18px 0 14px;border-radius:22px;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.55);color:#fff;font-size:16px;font-weight:500;opacity:0;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.fly .rdmark svg.i{width:20px;height:20px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<button type="button" class="undo" id="undoBtn" aria-label="Undo" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
 <div class="cap2"><button type="button" class="srch" id="findBtn" aria-label="Find a card"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button type="button" class="fbtn" id="fBtn" aria-haspopup="true" aria-expanded="false" aria-controls="filters"><span id="fLabel">All</span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
 <div class="fmenu" id="filters" role="menu" aria-label="Show" hidden></div>
 <main class="pager col" id="pager" tabindex="-1" aria-label="Cards. Swipe a card down to save it.">
@@ -256,7 +267,9 @@ let filter = '', cur = null, loaded = false, thread = [];
 const LS = 'word-reels-progress';
 try { P = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { P = {}; }
 const pager = $('pager');
-const toast = (msg, ms = 2400) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms); };
+const toast = (msg, ms = 2400, undo) => { const t = $('toast'); t.textContent = msg; t.classList.toggle('act', !!undo);
+  if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo'; b.onclick = () => { t.classList.remove('show', 'act'); undo(); }; t.appendChild(b); }
+  t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show', 'act'), ms); };
 const byId = id => reels.find(r => r.id === id);
 const prog = id => P[id] || (P[id] = {});
 
@@ -270,9 +283,10 @@ function saveP(id) {
 function imgHTML(r) {
   const src = imgSrc(r);
   const tags = `<div class="tags">${tagsOf(r).map(t => `<span class="tag">${tagIcon(t)}${esc(t)}</span>`).join('')}</div>`;
-  return `<div class="cimg">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" draggable="false">` : `<b class="glyph" aria-hidden="true">${esc((r.term || '?').trim()[0] || '?')}</b>`}${tags}</div>`;
+  return `<div class="cimg">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" draggable="false">` : `<b class="glyph" aria-hidden="true">${esc((r.term || '?').trim()[0] || '?')}</b>`}${tags}<span class="go" aria-hidden="true">${ICON.open}</span></div>`;
 }
 const PULL = '';
+const more = r => okUrl(r.src?.url) || okUrl((r.cards || []).find(c => okUrl(c.url))?.url) || 'https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(String(r.term || '').replace(/\s*\(.*\)\s*/g, ' ').trim());
 function cardHTML(r) {
   if (r.kind === 'story' && Array.isArray(r.cards)) return storyHTML(r);
   const seen = r.src?.who ? [r.src.who, r.src.title, nice(r.src.date) || r.src.date].filter(Boolean).join(' · ') : (r.from || '');
@@ -302,10 +316,10 @@ function storyHTML(r) {
   <div class="cbody"><h2>${esc(r.term)}</h2><div class="pane">${r.hook ? `<p>${esc(r.hook)}</p>` : ''}${cards.map((c, i) => { const u = okUrl(c.url); return `<section class="part"><h3>${i + 1}. ${esc(c.title)}</h3><p>${esc(c.text)}</p>${u ? `<p><a class="ext" href="${esc(u)}" target="_blank" rel="noopener">${esc(c.credit || 'Source')} ${ICON.open}</a></p>` : ''}</section>`; }).join('')}</div>${PULL}</div></article>`;
 }
 function endHTML() {
-  const n = reels.filter(r => P[r.id]?.seen).length;
+  const n = reels.filter(r => P[r.id]?.read).length, k = reels.filter(r => P[r.id]?.saved).length;
   return `<article class="card endc"><div class="cbody">
     <h2>You're through</h2>
-    <p style="margin:0;color:#9a9a9a;font-size:14px;line-height:20px">${n} of ${reels.length} seen. New cards arrive each morning.</p>
+    <p style="margin:0;color:#9a9a9a;font-size:14px;line-height:20px">${n} read, ${k} saved. New cards arrive each morning. Search finds any card, read ones too.</p>
   </div></article>`;
 }
 
@@ -313,7 +327,7 @@ function endHTML() {
 const order = list => list.slice().sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
 function forYou() {
   const newest = (a, b) => String(b.added || '').localeCompare(String(a.added || '')) || (a.order ?? 999) - (b.order ?? 999);
-  const live = reels.filter(r => !P[r.id]?.saved);
+  const live = reels.filter(r => !P[r.id]?.saved && !P[r.id]?.read);
   const unseen = live.filter(r => !P[r.id]?.seen).sort(newest);
   const stories = unseen.filter(r => r.kind === 'story');
   const lanes = ['world', 'work', 'people', 'tricks', 'base'].map(k => unseen.filter(r => r.kind !== 'story' && (r.track in TAG ? r.track : 'base') === k));
@@ -324,7 +338,7 @@ function forYou() {
   restFrom = rest[0]?.id || '';
   return [...mixed, ...rest];
 }
-const listNow = () => filter ? order(reels.filter(r => !P[r.id]?.saved && inFilter(r, filter))) : forYou();
+const listNow = () => filter ? order(reels.filter(r => !P[r.id]?.saved && !P[r.id]?.read && inFilter(r, filter))) : forYou();
 function fixColours() {
   let prev = '';
   pager.querySelectorAll('.card[data-id]').forEach(el => {
@@ -355,6 +369,8 @@ $('filters').addEventListener('click', e => {
 /* ---------- inside a card: tabs, related words ---------- */
 document.addEventListener('click', e => {
   if (noClick) { noClick = false; e.preventDefault(); e.stopPropagation(); return; }
+  const im = e.target.closest('.card .cimg');
+  if (im && !e.target.closest('button,a')) { const c = im.closest('.card'), r = byId(c.dataset.id || $('one').dataset.id); if (r) window.open(more(r), '_blank', 'noopener'); return; }
   const t = e.target.closest('.ctabs [data-tab]');
   if (t) {
     const card = t.closest('.card');
@@ -395,7 +411,7 @@ const seenIO = new IntersectionObserver(es => es.forEach(e => {
 }), { root: pager, threshold: .6 });
 function observe() { seenIO.disconnect(); pager.querySelectorAll('.card[data-id]').forEach(el => seenIO.observe(el)); }
 
-/* ---------- the three moves: scroll inside, swipe down to save, swipe up to ask ---------- */
+/* ---------- the moves: scroll inside, swipe down to save, swipe up = read (it leaves) ---------- */
 let G = null, noClick = false;
 function begin(c, x, y, onTop) {
   const body = c.querySelector('.cbody');
@@ -405,12 +421,14 @@ function decide(g, dx, dy, mouse) {
   if (Math.abs(dx) > Math.abs(dy)) return mouse ? 'x' : 'native';
   const b = g.body, atTop = b.scrollTop <= 0, atEnd = b.scrollTop + b.clientHeight >= b.scrollHeight - 2;
   if (dy > 0 && (g.top || atTop || mouse)) return 'save';
+  if (dy < 0 && (g.top || atEnd || mouse)) return 'read';
   return 'native';
 }
 function lift(g) {
   const r = g.c.getBoundingClientRect(), f = g.c.cloneNode(true);
   f.classList.add('fly'); f.removeAttribute('data-id');
   Object.assign(f.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  f.insertAdjacentHTML('beforeend', `<span class="rdmark">${I('<path d="M5 12.5l4.5 4.5L19 7"/>')}Read</span>`);
   document.body.appendChild(f);
   f.querySelector('.cbody').scrollTop = g.body.scrollTop;
   g.c.style.visibility = 'hidden'; g.f = f; g.r = r;
@@ -422,13 +440,15 @@ function move(g, dx, dy) {
     g.f.style.transform = `translate(${dx * .25}px,${d}px) scale(${s}) rotate(${-Math.min(d / 60, 4)}deg)`;
     document.querySelectorAll('.dock').forEach(el => el.classList.toggle('ready', d > 110));
   } else {
-    const d = Math.min(0, dy), e = -Math.pow(-d, .78);
-    g.f.style.transform = `translateY(${e}px) scale(${1 + Math.min(-d / 3000, .03)})`;
+    const d = Math.min(0, dy);
+    g.f.style.transform = `translate(${dx * .25}px,${d}px) scale(${1 - Math.min(-d / 1400, .12)}) rotate(${Math.min(-d / 60, 4)}deg)`;
+    g.f.querySelector('.rdmark').style.opacity = Math.min(1, -d / 110);
   }
 }
 function drop(g, dy) {
   document.querySelectorAll('.dock').forEach(el => el.classList.remove('ready'));
   if (g.mode === 'save' && (dy > 120 || (dy > 40 && g.v > .5))) return saveCard(g);
+  if (g.mode === 'read' && (dy < -120 || (dy < -40 && g.v < -.5))) return readCard(g);
   settle(g);
 }
 function settle(g) {
@@ -440,14 +460,40 @@ function saveCard(g) {
   const s = slot.width / r.width, tx = slot.left + slot.width / 2 - (r.left + r.width / 2), ty = slot.top - r.top;
   f.style.transition = 'transform .5s var(--ease), box-shadow .5s';
   f.style.transform = `translate(${tx}px,${ty}px) scale(${s})`; f.style.boxShadow = 'none';
-  const p = prog(id); p.saved = today(); saveP(id);
+  const p = prog(id); p.saved = today(); saveP(id); pushUndo('save', id, [...pager.children].indexOf(g.c));
   setTimeout(() => {
     f.remove(); paintDock(true);
     g.c.style.visibility = ''; g.c.classList.add('gone');
     setTimeout(() => { seenIO.unobserve(g.c); g.c.remove(); fixColours(); }, 380);
   }, 480);
 }
-/* touch: decide on the first move, then take over only for save and ask */
+function readCard(g) {
+  const id = g.c.dataset.id, f = g.f, r = g.r, c = g.c, at = [...pager.children].indexOf(c);
+  f.querySelector('.rdmark').style.opacity = 1;
+  f.style.transition = 'transform .42s cubic-bezier(.4,0,.8,.4), opacity .42s';
+  f.style.transform = `translateY(${-(r.bottom + 60)}px) scale(.86) rotate(6deg)`; f.style.opacity = '.4';
+  const p = prog(id); p.read = today(); saveP(id);
+  setTimeout(() => {
+    f.remove(); c.style.visibility = ''; c.classList.add('gone');
+    setTimeout(() => { seenIO.unobserve(c); c.remove(); fixColours(); }, 380);
+  }, 400);
+  pushUndo('read', id, at);
+}
+/* undo: the last read or saved card comes back where it was */
+const undos = [];
+function pushUndo(kind, id, at) { undos.push({ kind, id, at }); if (undos.length > 50) undos.shift(); $('undoBtn').disabled = false; }
+$('undoBtn').addEventListener('click', () => {
+  const u = undos.pop(); $('undoBtn').disabled = !undos.length; if (!u) return;
+  const q = prog(u.id); q[u.kind === 'read' ? 'read' : 'saved'] = null; saveP(u.id); if (u.kind === 'save') paintDock();
+  const r2 = byId(u.id); if (!r2 || pager.querySelector(`[data-id="${CSS.escape(u.id)}"]`)) return;
+  const ref = pager.children[Math.min(u.at, pager.children.length - 1)];
+  ref ? ref.insertAdjacentHTML('beforebegin', cardHTML(r2)) : pager.insertAdjacentHTML('beforeend', cardHTML(r2));
+  fixColours(); observe();
+  const back = pager.querySelector(`[data-id="${CSS.escape(u.id)}"]`);
+  back?.animate([{ opacity: 0, transform: `translateY(${u.kind === 'read' ? -80 : 80}px) scale(.94)` }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  back?.scrollIntoView({ inline: 'center', block: 'nearest' });
+});
+/* touch: decide on the first move, then take over only for save and read */
 pager.addEventListener('touchstart', e => {
   if (e.touches.length > 1) { G = null; return; }
   const c = e.target.closest('.card[data-id]'); if (!c || e.target.closest('input,form,a')) { G = null; return; }
@@ -462,7 +508,7 @@ pager.addEventListener('touchmove', e => {
 }, { passive: false });
 const touchEnd = e => { if (G && G.f) { drop(G, G.ly - G.y); } G = null; };
 pager.addEventListener('touchend', touchEnd); pager.addEventListener('touchcancel', touchEnd);
-/* mouse: drag sideways to page, down to save, up to ask */
+/* mouse: drag sideways to page, down to save, up = read */
 pager.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'mouse' || e.button !== 0) return;
   const c = e.target.closest('.card[data-id]'); if (!c || e.target.closest('input,form,a,button')) return;
@@ -487,10 +533,10 @@ addEventListener('pointerup', e => {
   }
   drop(g, e.clientY - g.y);
 });
-/* keys: arrows page, down saves */
-function keySave() {
+/* keys: arrows page, down saves, up = read */
+function keySave(mode = 'save') {
   const c = pager.children[curIdx()]; if (!c?.dataset.id) return;
-  const g = begin(c, 0, 0, true); g.mode = 'save'; lift(g); saveCard(g);
+  const g = begin(c, 0, 0, true); g.mode = mode; lift(g); mode === 'read' ? readCard(g) : saveCard(g);
 }
 document.addEventListener('keydown', e => {
   if (!$('filters').hidden) { if (e.key === 'Escape') { menu(false); $('fBtn').focus(); } return; }
@@ -502,6 +548,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') { e.preventDefault(); go(i + 1); }
   if (e.key === 'ArrowLeft') { e.preventDefault(); go(i - 1); }
   if (e.key === 'ArrowDown') { e.preventDefault(); keySave(); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); keySave('read'); }
 });
 
 /* ---------- the dock ---------- */
@@ -588,7 +635,7 @@ $('gl').addEventListener('click', e => {
 function openOne(id) {
   const r = byId(id); if (!r) return;
   $('one').innerHTML = cardHTML(r);
-  $('one').querySelector('.cimg').insertAdjacentHTML('beforeend', `<button class="ovb back" type="button" data-act="back" aria-label="Back to saved"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ovb rm" type="button" data-act="unsave"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/><path d="M4 4l16 16"/></svg>Remove</button>`);
+  $('one').querySelector('.cimg').insertAdjacentHTML('beforeend', `<button class="ovb back" type="button" data-act="back" aria-label="Back to saved"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ovb rm" type="button" data-act="unsave">${P[id]?.saved ? '<svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/><path d="M4 4l16 16"/></svg>Remove' : '<svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4h4"/></svg>Unread'}</button>`);
   $('one').dataset.id = id; $('one').hidden = false; $('one').querySelector('[data-act=back]').focus();
 }
 function closeOne() { $('one').hidden = true; $('one').innerHTML = ''; }
@@ -597,7 +644,7 @@ $('one').addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return;
   const id = $('one').dataset.id, r = byId(id);
   if (a.dataset.act === 'back') return closeOne();
-  const p = prog(id); p.saved = null; saveP(id); closeOne(); paintDock();
+  const p = prog(id); p.saved = null; p.read = null; saveP(id); closeOne(); paintDock();
   if (inFilter(r, filter)) { const here = pager.children[curIdx()]; (here || pager).insertAdjacentHTML(here ? 'afterend' : 'afterbegin', cardHTML(r)); fixColours(); observe(); }
   toast('Back in your deck', 1400);
 });
@@ -610,7 +657,7 @@ function hits(q) {
   const score = r => { const t = r.term.toLowerCase(); return t.startsWith(q) ? 3 : t.split(/[\s(/-]+/).some(w => w.startsWith(q)) ? 2 : t.includes(q) ? 1 : 0; };
   return reels.map(r => [score(r), r]).filter(x => x[0]).sort((a, b) => b[0] - a[0] || a[1].term.localeCompare(b[1].term)).slice(0, 12).map(x => x[1]);
 }
-const row = r => `<li><button type="button" data-go="${esc(r.id)}">${esc(r.term)}<i>${P[r.id]?.saved ? 'Saved' : esc(tagsOf(r)[0])}</i></button></li>`;
+const row = r => `<li><button type="button" data-go="${esc(r.id)}">${esc(r.term)}<i>${P[r.id]?.saved ? 'Saved' : P[r.id]?.read ? 'Read' : esc(tagsOf(r)[0])}</i></button></li>`;
 function suggest() {
   const q = $('q').value.trim(), u = $('sugg');
   if (!q) { const s = savedList().slice(0, 8); u.innerHTML = s.length ? `<li class="hd">Saved</li>` + s.map(row).join('') : ''; return; }
@@ -621,7 +668,7 @@ function openFind() { $('findScr').hidden = false; suggest(); $('q').focus(); }
 function closeFind() { $('q').value = ''; $('findScr').hidden = true; $('q').blur(); setTimeout(home, 60); }
 function home() { if (scrollX || scrollY) scrollTo(0, 0); }
 visualViewport?.addEventListener('resize', () => setTimeout(home, 60)); addEventListener('scroll', home);
-function goTo(id) { if (P[id]?.saved) { openOne(id); return; } filter = ''; history.replaceState(null, '', location.pathname + location.search); render(id); }
+function goTo(id) { if (P[id]?.saved || P[id]?.read) { openOne(id); return; } filter = ''; history.replaceState(null, '', location.pathname + location.search); render(id); }
 $('q').addEventListener('input', suggest);
 $('findBtn').addEventListener('click', openFind);
 $('findClose').addEventListener('click', closeFind);
