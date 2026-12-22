@@ -44,4 +44,10 @@ for name in os.listdir(OUT_IMG):  # pictures of removed cards
 
 with open(os.path.join(HERE, 'cards.json'), 'w') as fh:
     json.dump(cards, fh, ensure_ascii=False, separators=(',', ':'))
-print(len(cards), 'cards,', len(used), 'pictures')
+# stamp the page, so phones holding an old copy notice the new one
+import re, time
+page = os.path.join(HERE, 'index.html')
+html = open(page).read()
+stamp = time.strftime('%Y%m%d%H%M%S')
+open(page, 'w').write(re.sub(r'<meta name="build" content="[^"]*">', f'<meta name="build" content="{stamp}">', html, count=1))
+print(len(cards), 'cards,', len(used), 'pictures, build', stamp)

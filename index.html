@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="theme-color" content="#101010">
+<meta name="build" content="20261222194549">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Glossies</title>
 <meta name="description" content="Glossies: tech and AI words as cards. Swipe down to save.">
@@ -677,6 +678,16 @@ $('bar').addEventListener('submit', e => { e.preventDefault(); const h = hits($(
 $('sugg').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { closeFind(); goTo(b.dataset.go); } });
 
 /* ---------- start: cards come from cards.json, saves stay on this phone ---------- */
+/* the phone keeps an old copy: on open, look for a newer build and load it */
+async function fresh() {
+  try {
+    const mine = document.querySelector('meta[name=build]')?.content;
+    const t = await (await fetch('./?check=' + Date.now(), { cache: 'no-store' })).text();
+    const live = /<meta name="build" content="([^"]+)"/.exec(t)?.[1];
+    if (live && mine && live !== mine && sessionStorage.getItem('went') !== live) { sessionStorage.setItem('went', live); location.replace('./?v=' + live + location.hash); }
+  } catch (e) {}
+}
+fresh(); document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh(); });
 async function start() {
   render();
   try {
