@@ -17,9 +17,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--app:#101010;--dock:#1c1c1c;--chip:#242424;--ink:#f2f2f2;--dim:#9a9a9a;--W:min(100vw,440px);--dockH:calc(90px + env(safe-area-inset-bottom,0px));--ease:cubic-bezier(.2,.8,.2,1)}
+:root{color-scheme:dark;--app:#101010;--dock:#1c1c1c;--chip:#242424;--ink:#f2f2f2;--dim:#9a9a9a;--W:min(100vw,440px);--dockH:calc(74px + env(safe-area-inset-bottom,0px));--capT:calc(env(safe-area-inset-top,0px) + 2px);--cardT:calc(var(--capT) + 56px);--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;overscroll-behavior:none}
 body{background:var(--app);color:var(--ink);font:16px/22px Inter,system-ui,sans-serif;letter-spacing:-.011em;overflow:hidden;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
@@ -30,14 +30,14 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.67;str
 
 /* top right: one floating capsule, search + the current filter (like Substack) */
 .badge{min-width:26px;height:22px;padding:0 7px;border-radius:7px;background:var(--chip);color:#cfcfcf;font-size:12px;font-weight:500;display:inline-grid;place-items:center}
-.cap2{position:fixed;z-index:45;top:calc(env(safe-area-inset-top,0px) + 14px);right:max(12px,calc(50vw - var(--W) / 2 + 12px));height:44px;padding:0 4px;border-radius:22px;display:flex;align-items:center;gap:2px;color:#f2f2f2;background:rgba(38,38,38,.62);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:0 0 0 .5px rgba(255,255,255,.08),0 6px 20px rgba(0,0,0,.3)}
+.cap2{position:fixed;z-index:45;top:var(--capT);right:max(12px,calc(50vw - var(--W) / 2 + 12px));height:44px;padding:0 4px;border-radius:22px;display:flex;align-items:center;gap:2px;color:#f2f2f2;background:rgba(38,38,38,.62);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:0 0 0 .5px rgba(255,255,255,.08),0 6px 20px rgba(0,0,0,.3)}
 .cap2 button{height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center}
 .cap2 button:active{background:rgba(255,255,255,.1)}
 .srch{width:36px}
 .fbtn{gap:4px;padding:0 10px 0 12px;font-size:14px;font-weight:500;letter-spacing:-.015em;white-space:nowrap}
 .fbtn svg.i{width:16px;height:16px;color:#bdbdbd;transition:transform .2s}
 .fbtn[aria-expanded=true] svg.i{transform:rotate(180deg)}
-.fmenu{position:fixed;z-index:46;top:calc(env(safe-area-inset-top,0px) + 64px);right:max(12px,calc(50vw - var(--W) / 2 + 12px));min-width:210px;padding:6px;border-radius:20px;display:flex;flex-direction:column;transform-origin:100% 0;animation:menuIn .22s var(--ease);background:rgba(38,38,38,.86);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:0 0 0 .5px rgba(255,255,255,.08),0 6px 20px rgba(0,0,0,.3)}
+.fmenu{position:fixed;z-index:46;top:calc(var(--capT) + 52px);right:max(12px,calc(50vw - var(--W) / 2 + 12px));min-width:210px;padding:6px;border-radius:20px;display:flex;flex-direction:column;transform-origin:100% 0;animation:menuIn .22s var(--ease);background:rgba(38,38,38,.86);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:0 0 0 .5px rgba(255,255,255,.08),0 6px 20px rgba(0,0,0,.3)}
 @keyframes menuIn{from{opacity:0;transform:scale(.92) translateY(-6px)}}
 .fmenu button{height:44px;padding:0 12px;border-radius:14px;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;text-align:left}
 .fmenu button:active{background:rgba(255,255,255,.08)}
@@ -46,10 +46,10 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.67;str
 .fmenu button[aria-checked=true] .rd::after{content:"";width:9px;height:9px;border-radius:5px;background:#f2f2f2}
 
 /* the deck: cards page sideways, neighbours peek */
-.pager{flex:1;display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;padding:calc(env(safe-area-inset-top,0px) + 8px) 24px 10px;scroll-padding-inline:24px;overscroll-behavior-x:contain;position:relative}
+.pager{flex:1;display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;padding:0 24px;scroll-padding-inline:24px;overscroll-behavior-x:contain;position:fixed;top:var(--cardT);bottom:calc(var(--dockH) + 20px);left:max(0px,calc(50vw - var(--W) / 2));width:var(--W);margin:0}
 .pager::-webkit-scrollbar{display:none}
 .pager:focus{outline:none}
-.spacer{flex:none;height:calc(var(--dockH) - 4px)}
+.spacer{display:none}
 
 /* the card: Figma 822:408 */
 .card{flex:0 0 calc(var(--W) - 48px);height:100%;scroll-snap-align:center;scroll-snap-stop:always;border-radius:20px;padding:5px 6px 0;display:flex;flex-direction:column;background:var(--cb);color:var(--ck);overflow:hidden;position:relative;user-select:none;-webkit-user-select:none;transition:flex-basis .35s var(--ease),margin .35s var(--ease),opacity .25s}
@@ -227,7 +227,7 @@ const dayStr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.
 const today = () => dayStr(new Date());
 const TAG = { work: 'Your work', people: 'Writing', world: 'Around the World', base: 'Foundation', tricks: 'Claude tricks' };
 const RENAME = { Basics: 'Foundation', People: 'Writing', World: 'Around the World' };
-const FILTERS = [['', 'All'], ['world', 'Around the World'], ['foundation', 'Foundation']];
+const FILTERS = [['', 'All'], ['world', 'Around the World'], ['foundation', 'Foundation'], ['writing', 'Writing'], ['work', 'Your work'], ['tricks', 'Claude tricks']];
 const tagsOf = r => { const t = Array.isArray(r.tags) && r.tags.length ? r.tags.map(x => RENAME[x] || String(x)) : [TAG[r.track] || 'Foundation']; if (r.track === 'world' && !t.includes('Around the World')) t.unshift('Around the World'); return [...new Set(t)].slice(0, 2); };
 const has = (r, tr, tg) => r.track === tr || tagsOf(r).includes(tg);
 const isBasic = r => tagsOf(r).includes('Foundation') || r.track === 'base';
@@ -618,7 +618,9 @@ function suggest() {
   u.innerHTML = h.length ? h.map(row).join('') : `<li class="hd">No card called “${esc(q.slice(0, 40))}”</li>`;
 }
 function openFind() { $('findScr').hidden = false; suggest(); $('q').focus(); }
-function closeFind() { $('q').value = ''; $('findScr').hidden = true; $('q').blur(); }
+function closeFind() { $('q').value = ''; $('findScr').hidden = true; $('q').blur(); setTimeout(home, 60); }
+function home() { if (scrollX || scrollY) scrollTo(0, 0); }
+visualViewport?.addEventListener('resize', () => setTimeout(home, 60)); addEventListener('scroll', home);
 function goTo(id) { if (P[id]?.saved) { openOne(id); return; } filter = ''; history.replaceState(null, '', location.pathname + location.search); render(id); }
 $('q').addEventListener('input', suggest);
 $('findBtn').addEventListener('click', openFind);
