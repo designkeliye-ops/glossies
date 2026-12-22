@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#101010">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Glossies</title>
+<meta name="description" content="Glossies: tech and AI words as cards. Swipe down to save.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Glossies">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-512.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--app:#101010;--dock:#1c1c1c;--chip:#242424;--ink:#f2f2f2;--dim:#9a9a9a;--W:min(100vw,440px);--dockH:calc(90px + env(safe-area-inset-bottom,0px));--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--app);color:var(--ink);font:16px/22px Inter,system-ui,sans-serif;letter-spacing:-.011em;overflow:hidden;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.67;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.col{width:var(--W);margin-inline:auto}
+
+/* top right: one floating capsule, search + the current filter (like Substack) */
+.badge{min-width:26px;height:22px;padding:0 7px;border-radius:7px;background:var(--chip);color:#cfcfcf;font-size:12px;font-weight:500;display:inline-grid;place-items:center}
+.cap2{position:fixed;z-index:45;top:calc(env(safe-area-inset-top,0px) + 14px);right:max(12px,calc(50vw - var(--W) / 2 + 12px));height:44px;padding:0 4px;border-radius:22px;display:flex;align-items:center;gap:2px;color:#f2f2f2;background:rgba(38,38,38,.62);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:0 0 0 .5px rgba(255,255,255,.08),0 6px 20px rgba(0,0,0,.3)}
+.cap2 button{height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center}
+.cap2 button:active{background:rgba(255,255,255,.1)}
+.srch{width:36px}
+.fbtn{gap:4px;padding:0 10px 0 12px;font-size:14px;font-weight:500;letter-spacing:-.015em;white-space:nowrap}
+.fbtn svg.i{width:16px;height:16px;color:#bdbdbd;transition:transform .2s}
+.fbtn[aria-expanded=true] svg.i{transform:rotate(180deg)}
+.fmenu{position:fixed;z-index:46;top:calc(env(safe-area-inset-top,0px) + 64px);right:max(12px,calc(50vw - var(--W) / 2 + 12px));min-width:210px;padding:6px;border-radius:20px;display:flex;flex-direction:column;transform-origin:100% 0;animation:menuIn .22s var(--ease);background:rgba(38,38,38,.86);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:0 0 0 .5px rgba(255,255,255,.08),0 6px 20px rgba(0,0,0,.3)}
+@keyframes menuIn{from{opacity:0;transform:scale(.92) translateY(-6px)}}
+.fmenu button{height:44px;padding:0 12px;border-radius:14px;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;text-align:left}
+.fmenu button:active{background:rgba(255,255,255,.08)}
+.fmenu .rd{width:18px;height:18px;border-radius:9px;border:1.67px solid #8a8a8a;flex:none;display:grid;place-items:center}
+.fmenu button[aria-checked=true] .rd{border-color:#f2f2f2}
+.fmenu button[aria-checked=true] .rd::after{content:"";width:9px;height:9px;border-radius:5px;background:#f2f2f2}
+
+/* the deck: cards page sideways, neighbours peek */
+.pager{flex:1;display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;padding:calc(env(safe-area-inset-top,0px) + 8px) 24px 10px;scroll-padding-inline:24px;overscroll-behavior-x:contain;position:relative}
+.pager::-webkit-scrollbar{display:none}
+.pager:focus{outline:none}
+.spacer{flex:none;height:calc(var(--dockH) - 4px)}
+
+/* the card: Figma 822:408 */
+.card{flex:0 0 calc(var(--W) - 48px);height:100%;scroll-snap-align:center;scroll-snap-stop:always;border-radius:20px;padding:5px 6px 0;display:flex;flex-direction:column;background:var(--cb);color:var(--ck);overflow:hidden;position:relative;user-select:none;-webkit-user-select:none;transition:flex-basis .35s var(--ease),margin .35s var(--ease),opacity .25s}
+.card.gone{flex-basis:0;margin-right:-12px;opacity:0;padding:0}
+.card{--t2:color-mix(in srgb,var(--ck) 84%,var(--cb));--t3:color-mix(in srgb,var(--ck) 70%,var(--cb));--soft:color-mix(in srgb,var(--ck) 10%,transparent)}
+.cimg{position:relative;flex:none;height:clamp(140px,35%,250px);border-radius:14px;overflow:hidden;background:var(--ci)}
+.cimg img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none}
+.glyph{position:absolute;right:14px;bottom:-26px;font-size:150px;line-height:1;font-weight:600;letter-spacing:-.05em;color:color-mix(in srgb,var(--ck) 16%,transparent)}
+.tags{position:absolute;left:10px;bottom:10px;right:10px;display:flex;flex-wrap:wrap-reverse;gap:6px}
+.tag{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 8px;border-radius:10px;background:rgba(0,0,0,.3);color:#fff;font-size:13px;font-weight:500;letter-spacing:-.01em;-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+.tag svg.i{width:16px;height:16px}
+.ctabs{flex:none;display:flex;gap:2px;padding:12px 9px 8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.ctabs::-webkit-scrollbar{display:none}
+.ctabs button{flex:none;height:28px;padding:0 10px;border-radius:9px;font-size:12px;line-height:16px;font-weight:500;letter-spacing:0;color:var(--t3)}
+.ctabs button[aria-selected=true]{background:var(--chipOn);color:var(--ck)}
+.ctabs .count{height:28px;display:flex;align-items:center;padding:0 10px;border-radius:9px;background:var(--chipOn);font-size:12px;font-weight:500}
+.cbody{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 9px 22px;scrollbar-width:none;mask-image:linear-gradient(#000 calc(100% - 22px),transparent);-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
+.cbody::-webkit-scrollbar{display:none}
+.cbody h2{margin:2px 0 4px;font-size:28px;line-height:34px;font-weight:600;letter-spacing:-.033em;text-wrap:balance}
+.pane{color:var(--t2)}
+.pane p{margin:0 0 8px}
+.pane h4{margin:14px 0 4px;font-size:12px;line-height:16px;font-weight:500;color:var(--t3)}
+.pane .cap{font-size:12px;line-height:16px;color:var(--t3);margin-top:4px}
+.pane .ext{display:inline-flex;align-items:center;gap:4px;font-weight:500;color:var(--ck)}
+.ex{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.ex li{background:var(--soft);border-radius:14px;padding:10px 12px}
+.ex b{display:block;font-weight:500;color:var(--ck)}
+.ex span{font-size:14px;line-height:19px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.pills button,.pills span{min-height:34px;padding:7px 12px;border-radius:12px;background:var(--soft);color:var(--ck);font-size:14px;line-height:20px;font-weight:500;text-align:left}
+.pills span{font-weight:400;color:var(--t2)}
+.part{padding:10px 0 2px}
+.part h3{margin:0 0 4px;font-size:17px;line-height:22px;font-weight:500;color:var(--ck)}
+.pull{display:flex;align-items:center;gap:6px;margin:16px 0 0;font-size:12px;line-height:16px;color:var(--t3)}
+.pull svg.i{width:14px;height:14px}
+.endc{--cb:#1f1f20;--ck:#f2f2f2;--chipOn:rgba(255,255,255,.12);padding:22px 14px}
+.endc .cbody{display:flex;flex-direction:column;justify-content:center;gap:12px}
+.endc form{display:flex;flex-direction:column;gap:8px}
+.endc input{height:48px;border-radius:14px;border:0;background:#2c2c2e;padding:0 14px;outline:0}
+.btn{height:48px;padding:0 18px;border-radius:14px;background:#ececec;color:#141414;font-weight:500}
+.btn.ghost{background:#2c2c2e;color:#f2f2f2}
+
+/* card colours: Pantone-led, toned down so nothing stabs the eye */
+.p0{--cb:#9ab6ef;--ci:#587fcb;--ck:#1b2133;--chipOn:rgba(242,242,242,.42)}
+.p1{--cb:#b7d1ea;--ci:#7ea3c7;--ck:#15233b;--chipOn:rgba(255,255,255,.45)}
+.p2{--cb:#e2b54a;--ci:#c4952a;--ck:#2b1f05;--chipOn:rgba(255,250,235,.45)}
+.p3{--cb:#d9d8cf;--ci:#b4b2a5;--ck:#222220;--chipOn:rgba(255,255,255,.5)}
+.p4{--cb:#8c1d24;--ci:#6c1419;--ck:#fff3f0;--chipOn:rgba(255,255,255,.14)}
+.p5{--cb:#2f5a36;--ci:#214428;--ck:#eef6ec;--chipOn:rgba(255,255,255,.14)}
+.p6{--cb:#2a479e;--ci:#1d347b;--ck:#f0f3ff;--chipOn:rgba(255,255,255,.14)}
+.p7{--cb:#663a63;--ci:#4e2b4b;--ck:#fbeff8;--chipOn:rgba(255,255,255,.14)}
+.p8{--cb:#8a3a1a;--ci:#6b2a10;--ck:#fff0e6;--chipOn:rgba(255,255,255,.14)}
+.p9{--cb:#f0b8a0;--ci:#d6927a;--ck:#33160a;--chipOn:rgba(255,255,255,.42)}
+.p2,.p0,.p9{--t3:color-mix(in srgb,var(--ck) 78%,var(--cb))}
+
+/* a card while you drag it */
+.fly{position:fixed;z-index:30;margin:0;pointer-events:none;transform-origin:50% 0;box-shadow:0 30px 60px rgba(0,0,0,.45);will-change:transform}
+
+/* the dock: a pocket at the bottom, the colour of the reference app's background */
+.dock{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:var(--W);height:var(--dockH);pointer-events:none}
+.dock.back{z-index:20}
+.dock.front{z-index:40}
+.dk-slot{position:absolute;left:22px;right:22px;top:4px;height:150px}
+.dk-card{position:absolute;inset:0;border-radius:18px;background:var(--cb);padding:8px;transition:transform .35s var(--ease),opacity .25s}
+.dk-card .tag{height:26px;font-size:12px;padding:0 8px 0 6px;border-radius:9px}
+.dk-card .tag svg.i{width:14px;height:14px}
+.dk-card.under{transform:translateY(-7px) scale(.94);opacity:.7}
+.dk-hit{position:absolute;inset:0;pointer-events:auto;border-radius:24px 24px 0 0}
+.dk-front{position:absolute;left:10px;right:10px;top:24px;bottom:0;transition:transform .25s var(--ease)}
+.dk-front svg{position:absolute;inset:0 0 auto;width:100%;height:72px;display:block}
+.dk-front path{fill:var(--dock);stroke:rgba(255,255,255,.07);stroke-width:1}
+.dk-front i{position:absolute;left:0;right:0;top:71px;bottom:0;background:var(--dock)}
+.dock.ready .dk-front{transform:translateY(-6px)}
+.dock.ready .dk-front path{stroke:rgba(255,255,255,.22)}
+.dk-empty{position:absolute;left:0;right:0;top:52px;text-align:center;font-size:13px;line-height:16px;color:#8a8a8a}
+.dk-pill{position:absolute;left:50%;top:22px;transform:translateX(-50%);height:36px;padding:0 14px;border-radius:12px;background:rgba(40,40,40,.62);color:#fff;font-size:14px;font-weight:500;display:flex;align-items:center;gap:6px;white-space:nowrap;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);transition:transform .3s var(--ease)}
+.dk-pill svg.i{width:16px;height:16px}
+.dk-pill.bump{transform:translateX(-50%) scale(1.08)}
+[hidden]{display:none!important}
+
+/* saved grid: opens out of the dock (layout from the Memories reference) */
+.grid{position:fixed;inset:0;z-index:50;background:rgba(12,12,12,.62);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2);display:flex;flex-direction:column}
+.grid header{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 12px 20px}
+.grid h2{margin:0;font-size:22px;line-height:28px;font-weight:500;letter-spacing:-.02em}
+.grid header .x{margin-left:auto}
+.gl{flex:1;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;padding:4px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.tile{position:relative;display:flex;flex-direction:column;text-align:left;border-radius:18px;padding:4px 4px 12px;background:var(--cb);color:var(--ck);box-shadow:0 12px 30px rgba(0,0,0,.35);-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;transition:transform .18s var(--ease),box-shadow .18s}
+.tile.hold{transform:scale(.96)}
+.tile .ck{position:absolute;z-index:2;top:12px;right:12px;width:26px;height:26px;border-radius:9px;border:2px solid #fff;background:rgba(0,0,0,.28);display:grid;place-items:center;opacity:0;transition:opacity .15s,background .15s}
+.tile .ck svg.i{width:16px;height:16px;stroke-width:2.4;opacity:0}
+.gl.sel .tile .ck{opacity:1}
+.tile[aria-pressed=true]{transform:scale(.95);box-shadow:0 0 0 2px #f2f2f2,0 12px 30px rgba(0,0,0,.35)}
+.tile[aria-pressed=true] .ck{background:#f2f2f2;color:#141414;border-color:#f2f2f2}
+.tile[aria-pressed=true] .ck svg.i{opacity:1}
+.gl.sel{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.gbar{position:fixed;z-index:55;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:calc(var(--W) - 32px);display:flex;gap:12px;animation:barIn .25s var(--ease)}
+@keyframes barIn{from{opacity:0;transform:translate(-50%,16px)}}
+.gbar .btn{flex:1;height:52px;border-radius:16px}
+.gbar .btn:disabled{opacity:.4}
+.tile .ti{position:relative;display:block;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:var(--ci)}
+.tile .ti img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .ti .glyph{font-size:84px;bottom:-14px;right:8px}
+.tile b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:9px 8px 2px;font-size:15px;line-height:20px;font-weight:500;letter-spacing:-.015em}
+.tile .tt{margin:0 8px;font-size:12px;line-height:16px;font-weight:500;color:color-mix(in srgb,var(--ck) 72%,var(--cb))}
+.tile .ts{margin:2px 8px 0;font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:color-mix(in srgb,var(--ck) 80%,var(--cb))}
+.gempty{grid-column:1/-1;text-align:center;color:var(--dim);padding:60px 20px}
+.x{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;background:rgba(255,255,255,.08);color:#f2f2f2;flex:none}
+
+/* one saved card, opened from the grid */
+.one{position:fixed;inset:0;z-index:60;background:rgba(10,10,10,.72);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);display:flex;flex-direction:column;align-items:center;padding:calc(8px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));animation:fade .25s}
+.one .card{flex:1 1 auto;width:100%;max-width:calc(var(--W) - 32px);user-select:text;-webkit-user-select:text}
+.ovb{position:absolute;top:10px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:6px;color:#fff;font-size:14px;font-weight:500;background:rgba(20,20,20,.42);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+.ovb:active{background:rgba(20,20,20,.6)}
+.ovb.back{left:10px;width:40px}
+.ovb.rm{right:10px;padding:0 14px 0 10px}
+.ovb svg.i{width:18px;height:18px}
+@keyframes fade{from{opacity:0}}
+
+/* search */
+.bar{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px env(safe-area-inset-bottom,0px);background:var(--app)}
+.bar>*{width:100%;max-width:440px;margin-inline:auto}
+.bar form{display:flex;gap:6px;align-items:center;background:#242424;border-radius:26px;padding:4px}
+#q{flex:1;min-height:44px;border:0;background:transparent;padding:0 8px 0 6px;outline:0}
+.bar .x{background:transparent}
+#sugg{list-style:none;margin:0;padding:0;display:grid;align-content:start;overflow-y:auto;flex:1}
+#sugg button{width:100%;text-align:left;min-height:48px;padding:10px 12px;border-radius:14px;display:flex;gap:10px;align-items:center}
+#sugg button:hover,#sugg button:focus-visible{background:#1f1f1f}
+#sugg i{font-style:normal;font-size:13px;color:var(--dim);margin-left:auto;flex:none}
+#sugg .hd{font-size:13px;font-weight:500;color:var(--dim);padding:12px 12px 4px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top,0px));z-index:90;background:#ececec;color:#141414;box-shadow:0 8px 28px rgba(0,0,0,.4);padding:10px 16px;border-radius:14px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px)}
+#toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="cap2"><button type="button" class="srch" id="findBtn" aria-label="Find a card"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button type="button" class="fbtn" id="fBtn" aria-haspopup="true" aria-expanded="false" aria-controls="filters"><span id="fLabel">All</span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+<div class="fmenu" id="filters" role="menu" aria-label="Show" hidden></div>
+<main class="pager col" id="pager" tabindex="-1" aria-label="Cards. Swipe a card down to save it.">
+  <article class="card endc"><div class="cbody"><h2>Loading your glossies…</h2></div></article>
+</main>
+<div class="spacer"></div>
+
+<div class="dock back" aria-hidden="true"><div class="dk-slot" id="dkSlot"></div></div>
+<div class="dock front" id="dock">
+  <button class="dk-hit" id="dockBtn" aria-label="Open saved cards">
+    <span class="dk-front"><svg viewBox="0 0 400 72" preserveAspectRatio="none" aria-hidden="true"><path d="M0.5 72V22Q0.5 8 14.5 8H104C126 8 128 26 152 26H248C272 26 274 8 296 8H385.5Q399.5 8 399.5 22V72"/></svg><i></i></span>
+    <span class="dk-empty" id="dkEmpty">Swipe a card down to save it</span>
+    <span class="dk-pill" id="dkPill" hidden><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Saved · <span id="dkN">0</span></span>
+  </button>
+</div>
+
+<section class="grid" id="grid" role="dialog" aria-modal="true" aria-labelledby="gridH" hidden>
+  <header><h2 id="gridH">Saved</h2><span class="badge" id="gridN">0</span><button class="x" id="gridClose" aria-label="Close saved cards"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div class="gl" id="gl"></div>
+  <div class="gbar" id="gbar" hidden><button class="btn ghost" id="gCancel" type="button">Cancel</button><button class="btn" id="gRm" type="button">Remove</button></div>
+</section>
+<section class="one" id="one" role="dialog" aria-modal="true" aria-label="Saved card" hidden></section>
+
+<div class="bar" id="findScr" role="dialog" aria-modal="true" aria-label="Find a card" hidden>
+  <form id="bar" autocomplete="off" role="search">
+    <button type="button" class="x" id="findClose" aria-label="Close search"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <input id="q" placeholder="Find a card" aria-label="Find a card by its name" enterkeyhint="search">
+  </form>
+  <ul id="sugg"></ul>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const okUrl = u => typeof u === 'string' && /^https:\/\//.test(u) ? u : '';
+const pad = n => String(n).padStart(2, '0');
+const dayStr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => dayStr(new Date());
+const TAG = { work: 'Your work', people: 'Writing', world: 'Around the World', base: 'Foundation', tricks: 'Claude tricks' };
+const RENAME = { Basics: 'Foundation', People: 'Writing', World: 'Around the World' };
+const FILTERS = [['', 'All'], ['world', 'Around the World'], ['foundation', 'Foundation']];
+const tagsOf = r => { const t = Array.isArray(r.tags) && r.tags.length ? r.tags.map(x => RENAME[x] || String(x)) : [TAG[r.track] || 'Foundation']; if (r.track === 'world' && !t.includes('Around the World')) t.unshift('Around the World'); return [...new Set(t)].slice(0, 2); };
+const has = (r, tr, tg) => r.track === tr || tagsOf(r).includes(tg);
+const isBasic = r => tagsOf(r).includes('Foundation') || r.track === 'base';
+const inFilter = (r, f) => !f || (f === 'world' ? has(r, 'world', 'Around the World') : f === 'foundation' ? isBasic(r) : f === 'work' ? has(r, 'work', 'Your work') : f === 'writing' ? has(r, 'people', 'Writing') : f === 'tricks' ? has(r, 'tricks', 'Claude tricks') : true);
+const NPAL = 10;
+const COL = {};   /* a card keeps one colour in the deck, the dock and the grid */
+const pal = id => { if (COL[id]) return COL[id]; let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'p' + (h % NPAL); };
+const imgSrc = r => { const v = String(r.img || ''); return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : /^[A-Za-z0-9_-]{6,}$/.test(v) ? '/_blob/' + v : /^(\.?\/)?[\w./-]+\.(jpe?g|png|webp)$/i.test(v) && !v.includes('..') ? v : ''; };
+const nice = d => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d || ''); if (!m) return ''; const t = new Date(+m[1], +m[2] - 1, +m[3]); return t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(t.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };
+const I = d => `<svg class="i" viewBox="0 0 24 24">${d}</svg>`;
+const ICON = {
+  globe: I('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'),
+  work: I('<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12h18"/>'),
+  pen: I('<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/>'),
+  layers: I('<path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/>'),
+  spark: I('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'),
+  dot: I('<circle cx="12" cy="12" r="3"/>'),
+  up: I('<path d="M12 19V5M6 11l6-6 6 6"/>'),
+  search: I('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
+  open: I('<path d="M7 17L17 7M9 7h8v8"/>')
+};
+const tagIcon = t => ({ 'Around the World': ICON.globe, 'Your work': ICON.work, Writing: ICON.pen, Foundation: ICON.layers, 'Claude tricks': ICON.spark })[t] || ICON.dot;
+
+let reels = [], P = {};
+let filter = '', cur = null, loaded = false, thread = [];
+const LS = 'word-reels-progress';
+try { P = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { P = {}; }
+const pager = $('pager');
+const toast = (msg, ms = 2400) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms); };
+const byId = id => reels.find(r => r.id === id);
+const prog = id => P[id] || (P[id] = {});
+
+/* ---------- saving progress ---------- */
+const queue = {};
+function saveP(id) {
+  try { localStorage.setItem(LS, JSON.stringify(P)); } catch (e) {}
+}
+
+/* ---------- the card (Figma 822:408) ---------- */
+function imgHTML(r) {
+  const src = imgSrc(r);
+  const tags = `<div class="tags">${tagsOf(r).map(t => `<span class="tag">${tagIcon(t)}${esc(t)}</span>`).join('')}</div>`;
+  return `<div class="cimg">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" draggable="false">` : `<b class="glyph" aria-hidden="true">${esc((r.term || '?').trim()[0] || '?')}</b>`}${tags}</div>`;
+}
+const PULL = '';
+function cardHTML(r) {
+  if (r.kind === 'story' && Array.isArray(r.cards)) return storyHTML(r);
+  const seen = r.src?.who ? [r.src.who, r.src.title, nice(r.src.date) || r.src.date].filter(Boolean).join(' · ') : (r.from || '');
+  const orig = okUrl(r.src?.url) ? `<p><a class="ext" href="${esc(r.src.url)}" target="_blank" rel="noopener">Read the original ${ICON.open}</a></p>` : '';
+  const ex = (r.examples || []).length ? `<h4>Who built what</h4><ul class="ex">${r.examples.map(x => { const u = okUrl(x.url); return `<li><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)}</b><span>${esc(x.what)}</span></li>`; }).join('')}</ul>` : '';
+  const rel = (r.related || []).length ? `<h4>Words around it · tap one</h4><div class="pills">${r.related.map(w => `<button type="button" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>` : '';
+  const uses = (r.uses || []).length ? `<h4>Where it's used</h4><div class="pills">${r.uses.map(u => `<span>${esc(u)}</span>`).join('')}</div>` : '';
+  const work = (r.you ? `<p>${esc(r.you)}</p>` : '') + (r.like ? `<h4>In design terms</h4><p>${esc(r.like)}</p>` : '');
+  const tabs = [['meaning', 'Meaning', 1], ['example', 'Example', 1], ['work', 'In your work', work], ['related', 'Related', rel || uses]].filter(t => t[2]);
+  return `<article class="card ${pal(r.id)}" data-id="${esc(r.id)}">
+  ${imgHTML(r)}
+  <div class="ctabs" role="tablist">${tabs.map((t, i) => `<button type="button" role="tab" data-tab="${t[0]}" aria-selected="${i === 0}">${t[1]}</button>`).join('')}</div>
+  <div class="cbody">
+    <h2>${esc(r.term)}</h2>
+    <div class="pane" data-p="meaning"><p>${esc(r.plain)}</p>${(r.deeper || []).map(t => `<p>${esc(t)}</p>`).join('')}${orig}${seen ? `<p class="cap">Seen in: ${esc(seen)}</p>` : ''}${imgSrc(r) && r.credit ? `<p class="cap">Picture: ${okUrl(r.creditUrl) ? `<a href="${esc(r.creditUrl)}" target="_blank" rel="noopener">${esc(r.credit)}</a>` : esc(r.credit)}</p>` : ''}</div>
+    <div class="pane" data-p="example" hidden><p>${esc(r.hook)}</p>${ex}</div>
+    <div class="pane" data-p="work" hidden>${work}</div>
+    <div class="pane" data-p="related" hidden>${rel}${uses}</div>
+    ${PULL}
+  </div></article>`;
+}
+function storyHTML(r) {
+  const cards = r.cards.slice(0, 8), im = cards.find(c => imgSrc(c));
+  return `<article class="card story ${pal(r.id)}" data-id="${esc(r.id)}">
+  ${imgHTML({ ...r, img: im ? im.img : '', credit: im?.credit || '', creditUrl: '' })}
+  <div class="ctabs"><span class="count">Story · ${cards.length} parts</span></div>
+  <div class="cbody"><h2>${esc(r.term)}</h2><div class="pane">${r.hook ? `<p>${esc(r.hook)}</p>` : ''}${cards.map((c, i) => { const u = okUrl(c.url); return `<section class="part"><h3>${i + 1}. ${esc(c.title)}</h3><p>${esc(c.text)}</p>${u ? `<p><a class="ext" href="${esc(u)}" target="_blank" rel="noopener">${esc(c.credit || 'Source')} ${ICON.open}</a></p>` : ''}</section>`; }).join('')}</div>${PULL}</div></article>`;
+}
+function endHTML() {
+  const n = reels.filter(r => P[r.id]?.seen).length;
+  return `<article class="card endc"><div class="cbody">
+    <h2>You're through</h2>
+    <p style="margin:0;color:#9a9a9a;font-size:14px;line-height:20px">${n} of ${reels.length} seen. New cards arrive each morning.</p>
+  </div></article>`;
+}
+
+/* ---------- which cards, in what order ---------- */
+const order = list => list.slice().sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+function forYou() {
+  const newest = (a, b) => String(b.added || '').localeCompare(String(a.added || '')) || (a.order ?? 999) - (b.order ?? 999);
+  const live = reels.filter(r => !P[r.id]?.saved);
+  const unseen = live.filter(r => !P[r.id]?.seen).sort(newest);
+  const stories = unseen.filter(r => r.kind === 'story');
+  const lanes = ['world', 'work', 'people', 'tricks', 'base'].map(k => unseen.filter(r => r.kind !== 'story' && (r.track in TAG ? r.track : 'base') === k));
+  const mixed = [];
+  while (lanes.some(l => l.length)) { lanes.forEach(l => l.length && mixed.push(l.shift())); if (stories.length && mixed.length >= 2) mixed.push(stories.shift()); }
+  mixed.push(...stories);
+  const rest = order(live.filter(r => P[r.id]?.seen));
+  restFrom = rest[0]?.id || '';
+  return [...mixed, ...rest];
+}
+const listNow = () => filter ? order(reels.filter(r => !P[r.id]?.saved && inFilter(r, filter))) : forYou();
+function fixColours() {
+  let prev = '';
+  pager.querySelectorAll('.card[data-id]').forEach(el => {
+    let h = [...el.classList].find(c => /^p\d$/.test(c)); if (!h) return;
+    if (h === prev) { const n = 'p' + ((+h.slice(1) + 3) % NPAL); el.classList.replace(h, n); h = n; }
+    COL[el.dataset.id] = h; prev = h;
+  });
+}
+function render(jumpId) {
+  const list = listNow();
+  if (jumpId) { const j = byId(jumpId); if (j) { const k = list.indexOf(j); if (k >= 0) list.splice(k, 1); list.unshift(j); } }
+  pager.innerHTML = reels.length ? list.map(cardHTML).join('') + endHTML()
+    : `<article class="card endc"><div class="cbody"><h2>${loaded ? 'No glossies yet' : 'Loading your glossies…'}</h2></div></article>`;
+  fixColours(); pager.scrollLeft = 0;
+  $('filters').querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-checked', b.dataset.f === filter));
+  $('fLabel').textContent = FILTERS.find(f => f[0] === filter)[1];
+  observe(); paintDock();
+}
+$('filters').innerHTML = FILTERS.map(([k, l]) => `<button type="button" role="menuitemradio" data-f="${k}" aria-checked="false"><span class="rd"></span>${l}</button>`).join('');
+const menu = open => { $('filters').hidden = !open; $('fBtn').setAttribute('aria-expanded', open); if (open) $('filters').querySelector('[aria-checked=true]')?.focus(); };
+$('fBtn').addEventListener('click', e => { e.stopPropagation(); menu($('filters').hidden); });
+document.addEventListener('pointerdown', e => { if (!$('filters').hidden && !e.target.closest('#filters,#fBtn')) menu(false); });
+$('filters').addEventListener('click', e => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  filter = b.dataset.f; history.replaceState(null, '', filter ? '#' + filter : location.pathname + location.search); menu(false); render();
+});
+
+/* ---------- inside a card: tabs, related words ---------- */
+document.addEventListener('click', e => {
+  if (noClick) { noClick = false; e.preventDefault(); e.stopPropagation(); return; }
+  const t = e.target.closest('.ctabs [data-tab]');
+  if (t) {
+    const card = t.closest('.card');
+    card.querySelectorAll('.ctabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b === t));
+    card.querySelectorAll('.pane[data-p]').forEach(p => p.hidden = p.dataset.p !== t.dataset.tab);
+    card.querySelector('.cbody').scrollTop = 0; return;
+  }
+  const w = e.target.closest('[data-w]'); if (w) word(w.dataset.w, w.closest('.card'));
+}, true);
+const findReel = w => reels.find(r => r.term.toLowerCase().startsWith(String(w).toLowerCase()) || r.id === slug(w));
+function word(w, fromCard) {
+  const hit = findReel(w);
+  if (hit && !P[hit.id]?.saved) {
+    closeOne(); $('grid').hidden = true;
+    let el = pager.querySelector(`.card[data-id="${CSS.escape(hit.id)}"]`);
+    const here = fromCard && pager.contains(fromCard) ? fromCard : pager.children[curIdx()];
+    if (!el) { here.insertAdjacentHTML('afterend', cardHTML(hit)); el = here.nextElementSibling; seenIO.observe(el); }
+    else if (el !== here.nextElementSibling) here.after(el);
+    fixColours(); requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }));
+    return;
+  }
+  if (hit) { openOne(hit.id); return; }
+  toast(`No card for “${w}” yet`);
+}
+
+/* ---------- where you are in the deck ---------- */
+function curIdx() {
+  const mid = pager.scrollLeft + pager.clientWidth / 2; let best = 0, bd = 1e9;
+  [...pager.children].forEach((c, i) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+const seenIO = new IntersectionObserver(es => es.forEach(e => {
+  const el = e.target, id = el.dataset.id;
+  if (e.isIntersecting) {
+    cur = byId(id) || cur;
+    el._t = setTimeout(() => { const p = prog(id); if (!p.seen) { p.seen = today(); saveP(id); } }, 1500);
+  } else clearTimeout(el._t);
+}), { root: pager, threshold: .6 });
+function observe() { seenIO.disconnect(); pager.querySelectorAll('.card[data-id]').forEach(el => seenIO.observe(el)); }
+
+/* ---------- the three moves: scroll inside, swipe down to save, swipe up to ask ---------- */
+let G = null, noClick = false;
+function begin(c, x, y, onTop) {
+  const body = c.querySelector('.cbody');
+  return { c, x, y, t: performance.now(), mode: null, body, top: onTop, sl: pager.scrollLeft, lx: x, ly: y, lt: performance.now(), v: 0 };
+}
+function decide(g, dx, dy, mouse) {
+  if (Math.abs(dx) > Math.abs(dy)) return mouse ? 'x' : 'native';
+  const b = g.body, atTop = b.scrollTop <= 0, atEnd = b.scrollTop + b.clientHeight >= b.scrollHeight - 2;
+  if (dy > 0 && (g.top || atTop || mouse)) return 'save';
+  return 'native';
+}
+function lift(g) {
+  const r = g.c.getBoundingClientRect(), f = g.c.cloneNode(true);
+  f.classList.add('fly'); f.removeAttribute('data-id');
+  Object.assign(f.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  document.body.appendChild(f);
+  f.querySelector('.cbody').scrollTop = g.body.scrollTop;
+  g.c.style.visibility = 'hidden'; g.f = f; g.r = r;
+}
+function track(g, x, y) { const now = performance.now(), dt = Math.max(1, now - g.lt); g.v = (y - g.ly) / dt; g.lx = x; g.ly = y; g.lt = now; }
+function move(g, dx, dy) {
+  if (g.mode === 'save') {
+    const d = Math.max(0, dy), s = 1 - Math.min(d / 900, .3);
+    g.f.style.transform = `translate(${dx * .25}px,${d}px) scale(${s}) rotate(${-Math.min(d / 60, 4)}deg)`;
+    document.querySelectorAll('.dock').forEach(el => el.classList.toggle('ready', d > 110));
+  } else {
+    const d = Math.min(0, dy), e = -Math.pow(-d, .78);
+    g.f.style.transform = `translateY(${e}px) scale(${1 + Math.min(-d / 3000, .03)})`;
+  }
+}
+function drop(g, dy) {
+  document.querySelectorAll('.dock').forEach(el => el.classList.remove('ready'));
+  if (g.mode === 'save' && (dy > 120 || (dy > 40 && g.v > .5))) return saveCard(g);
+  settle(g);
+}
+function settle(g) {
+  const f = g.f; f.style.transition = 'transform .32s var(--ease)'; f.style.transform = 'none';
+  setTimeout(() => { f.remove(); g.c.style.visibility = ''; }, 330);
+}
+function saveCard(g) {
+  const id = g.c.dataset.id, f = g.f, slot = $('dkSlot').getBoundingClientRect(), r = g.r;
+  const s = slot.width / r.width, tx = slot.left + slot.width / 2 - (r.left + r.width / 2), ty = slot.top - r.top;
+  f.style.transition = 'transform .5s var(--ease), box-shadow .5s';
+  f.style.transform = `translate(${tx}px,${ty}px) scale(${s})`; f.style.boxShadow = 'none';
+  const p = prog(id); p.saved = today(); saveP(id);
+  setTimeout(() => {
+    f.remove(); paintDock(true);
+    g.c.style.visibility = ''; g.c.classList.add('gone');
+    setTimeout(() => { seenIO.unobserve(g.c); g.c.remove(); fixColours(); }, 380);
+  }, 480);
+}
+/* touch: decide on the first move, then take over only for save and ask */
+pager.addEventListener('touchstart', e => {
+  if (e.touches.length > 1) { G = null; return; }
+  const c = e.target.closest('.card[data-id]'); if (!c || e.target.closest('input,form,a')) { G = null; return; }
+  const t = e.touches[0]; G = begin(c, t.clientX, t.clientY, !!e.target.closest('.cimg,.ctabs'));
+}, { passive: true });
+pager.addEventListener('touchmove', e => {
+  if (!G) return;
+  const t = e.touches[0], dx = t.clientX - G.x, dy = t.clientY - G.y;
+  if (!G.mode) { if (Math.hypot(dx, dy) < 8) return; G.mode = decide(G, dx, dy, false); if (G.mode === 'native') return; lift(G); }
+  if (G.mode === 'native') return;
+  e.preventDefault(); track(G, t.clientX, t.clientY); move(G, dx, dy);
+}, { passive: false });
+const touchEnd = e => { if (G && G.f) { drop(G, G.ly - G.y); } G = null; };
+pager.addEventListener('touchend', touchEnd); pager.addEventListener('touchcancel', touchEnd);
+/* mouse: drag sideways to page, down to save, up to ask */
+pager.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse' || e.button !== 0) return;
+  const c = e.target.closest('.card[data-id]'); if (!c || e.target.closest('input,form,a,button')) return;
+  G = begin(c, e.clientX, e.clientY, true); G.mouse = true;
+});
+addEventListener('pointermove', e => {
+  if (!G || !G.mouse) return;
+  const dx = e.clientX - G.x, dy = e.clientY - G.y;
+  if (!G.mode) { if (Math.hypot(dx, dy) < 6) return; G.mode = decide(G, dx, dy, true); if (G.mode === 'native') { G = null; return; } if (G.mode === 'x') pager.style.scrollSnapType = 'none'; else lift(G); }
+  if (G.mode === 'x') { pager.scrollLeft = G.sl - dx; return; }
+  track(G, e.clientX, e.clientY); move(G, dx, dy);
+});
+addEventListener('pointerup', e => {
+  if (!G || !G.mouse) return;
+  const g = G; G = null; if (!g.mode) return;
+  noClick = true; setTimeout(() => noClick = false, 0);
+  if (g.mode === 'x') {
+    const dx = e.clientX - g.x, start = [...pager.children].indexOf(g.c);
+    const i = Math.max(0, Math.min(pager.children.length - 1, start + (dx < -40 ? 1 : dx > 40 ? -1 : 0)));
+    pager.style.scrollSnapType = ''; pager.children[i].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    return;
+  }
+  drop(g, e.clientY - g.y);
+});
+/* keys: arrows page, down saves */
+function keySave() {
+  const c = pager.children[curIdx()]; if (!c?.dataset.id) return;
+  const g = begin(c, 0, 0, true); g.mode = 'save'; lift(g); saveCard(g);
+}
+document.addEventListener('keydown', e => {
+  if (!$('filters').hidden) { if (e.key === 'Escape') { menu(false); $('fBtn').focus(); } return; }
+  if (!$('one').hidden) { if (e.key === 'Escape') closeOne(); return; }
+  if (!$('grid').hidden) { if (e.key === 'Escape') sel ? setSel(null) : closeGrid(); return; }
+  if (e.target.matches('input') || !$('findScr').hidden) return;
+  if (e.key === '/') { e.preventDefault(); openFind(); return; }
+  const i = curIdx(), go = k => pager.children[k]?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  if (e.key === 'ArrowRight') { e.preventDefault(); go(i + 1); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); go(i - 1); }
+  if (e.key === 'ArrowDown') { e.preventDefault(); keySave(); }
+});
+
+/* ---------- the dock ---------- */
+const savedList = () => reels.filter(r => P[r.id]?.saved).sort((a, b) => String(P[b.id].saved).localeCompare(String(P[a.id].saved)));
+function paintDock(bump) {
+  const s = savedList(), top = s[0], under = s[1];
+  const peek = (r, cls) => `<div class="dk-card ${cls} ${pal(r.id)}"><div class="tags" style="position:static">${tagsOf(r).slice(0, 1).map(t => `<span class="tag">${tagIcon(t)}${esc(t)}</span>`).join('')}</div></div>`;
+  $('dkSlot').innerHTML = (under ? peek(under, 'under') : '') + (top ? peek(top, '') : '');
+  $('dkEmpty').hidden = !!top; $('dkPill').hidden = !top; $('dkN').textContent = s.length;
+  $('dockBtn').setAttribute('aria-label', top ? `Open ${s.length} saved card${s.length > 1 ? 's' : ''}` : 'No saved cards yet');
+  if (bump) { const p = $('dkPill'); p.classList.add('bump'); setTimeout(() => p.classList.remove('bump'), 260); }
+  if (!$('grid').hidden) paintGrid();
+}
+const oneLine = r => { const t = String(r.plain || r.hook || '').split(/(?<=[.!?])\s/)[0]; return t.length > 46 ? t.slice(0, 46).replace(/\s+\S*$/, '') + '…' : t; };
+function paintGrid() {
+  const s = savedList();
+  $('gridN').textContent = s.length;
+  $('gl').innerHTML = s.length ? s.map((r, i) => { const src = imgSrc(r.kind === 'story' ? (r.cards || []).find(c => imgSrc(c)) || {} : r);
+    return `<button type="button" class="tile ${pal(r.id)}" data-open="${esc(r.id)}"><span class="ck" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span class="ti">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : `<b class="glyph" aria-hidden="true">${esc(r.term.trim()[0])}</b>`}</span><b>${esc(r.term)}</b><span class="tt">${esc(tagsOf(r)[0])}</span><span class="ts">${esc(oneLine(r))}</span></button>`; }).join('')
+    : `<p class="gempty">Nothing saved yet. Swipe a card down to keep it here.</p>`;
+  if (sel) { const ids = new Set(s.map(r => r.id)); setSel(new Set([...sel].filter(i => ids.has(i)))); }
+}
+/* select many: hold a tile, then tap others; remove them together */
+let sel = null, holdT = null, held = false, hx = 0, hy = 0;
+function setSel(next) {
+  sel = next; const on = !!sel;
+  $('gl').classList.toggle('sel', on); $('gbar').hidden = !on; $('gridN').hidden = on;
+  $('gridH').textContent = on ? (sel.size ? `${sel.size} selected` : 'Select cards') : 'Saved';
+  $('gl').querySelectorAll('.tile').forEach(t => on ? t.setAttribute('aria-pressed', sel.has(t.dataset.open)) : t.removeAttribute('aria-pressed'));
+  $('gRm').textContent = on && sel.size ? `Remove ${sel.size}` : 'Remove'; $('gRm').disabled = !(on && sel.size);
+}
+const unhold = () => { clearTimeout(holdT); holdT = null; $('gl').querySelectorAll('.hold').forEach(t => t.classList.remove('hold')); };
+$('gl').addEventListener('pointerdown', e => {
+  const t = e.target.closest('.tile'); if (!t || sel || e.button > 0) return;
+  held = false; hx = e.clientX; hy = e.clientY; t.classList.add('hold');
+  holdT = setTimeout(() => { held = true; unhold(); navigator.vibrate?.(10); setSel(new Set([t.dataset.open])); }, 450);
+});
+$('gl').addEventListener('pointermove', e => { if (holdT && Math.hypot(e.clientX - hx, e.clientY - hy) > 8) unhold(); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('gl').addEventListener(ev, unhold));
+$('gl').addEventListener('contextmenu', e => { if (e.target.closest('.tile')) e.preventDefault(); });
+$('gCancel').addEventListener('click', () => setSel(null));
+$('gRm').addEventListener('click', () => {
+  const ids = [...(sel || [])]; if (!ids.length) return;
+  ids.forEach(id => { prog(id).saved = null; saveP(id); });
+  const back = ids.map(byId).filter(r => r && inFilter(r, filter)), here = pager.children[curIdx()];
+  if (back.length) { (here || pager).insertAdjacentHTML(here ? 'afterend' : 'afterbegin', back.map(cardHTML).join('')); fixColours(); observe(); }
+  setSel(null); paintDock();
+  toast(`${ids.length} card${ids.length > 1 ? 's' : ''} back in your deck`, 1600);
+  if (!savedList().length) closeGrid();
+});
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fromDock(t, i) {   /* where a tile sits, seen from the dock */
+  const d = $('dkSlot').getBoundingClientRect(), r = t.getBoundingClientRect(), rot = (i % 2 ? 1 : -1) * (5 + (i * 7) % 7);
+  return { x: d.left + d.width / 2 - (r.left + r.width / 2), y: d.top + 30 - (r.top + r.height / 2), rot };
+}
+function openGrid() {
+  paintGrid(); const g = $('grid'); g.hidden = false; $('gridClose').focus({ preventScroll: true });
+  if (still()) return;
+  g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+  $('gl').querySelectorAll('.tile').forEach((t, i) => {
+    const o = fromDock(t, i);
+    t.animate([{ transform: `translate(${o.x}px,${o.y}px) scale(.42) rotate(${o.rot}deg)` }, { transform: `translate(0,-6px) rotate(${o.rot / 4}deg)`, offset: .78 }, { transform: 'none' }],
+      { duration: 620, delay: 90 + Math.min(i, 14) * 60, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+  });
+}
+function closeGrid() {
+  const g = $('grid'); if (g.hidden || g._closing) return;
+  const done = () => { g.getAnimations({ subtree: true }).forEach(a => a.cancel()); setSel(null); g.hidden = true; g._closing = false; $('dockBtn').focus({ preventScroll: true }); };
+  if (still()) return done();
+  g._closing = true;
+  const tiles = [...$('gl').querySelectorAll('.tile')].filter(t => t.getBoundingClientRect().top < innerHeight);
+  tiles.reverse().forEach((t, i) => { const o = fromDock(t, i); t.animate([{ transform: 'none' }, { transform: `translate(${o.x}px,${o.y}px) scale(.4) rotate(${o.rot}deg)` }], { duration: 340, delay: Math.min(i, 10) * 30, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' }); });
+  g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, delay: 260 + Math.min(tiles.length, 10) * 30, fill: 'forwards' });
+  setTimeout(done, 460 + Math.min(tiles.length, 10) * 30);
+}
+$('dockBtn').addEventListener('click', openGrid);
+$('gridClose').addEventListener('click', closeGrid);
+$('gl').addEventListener('click', e => {
+  const t = e.target.closest('[data-open]'); if (!t) return;
+  if (held) { held = false; return; }
+  if (sel) { const id = t.dataset.open; sel.has(id) ? sel.delete(id) : sel.add(id); setSel(sel); return; }
+  openOne(t.dataset.open);
+});
+function openOne(id) {
+  const r = byId(id); if (!r) return;
+  $('one').innerHTML = cardHTML(r);
+  $('one').querySelector('.cimg').insertAdjacentHTML('beforeend', `<button class="ovb back" type="button" data-act="back" aria-label="Back to saved"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ovb rm" type="button" data-act="unsave"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/><path d="M4 4l16 16"/></svg>Remove</button>`);
+  $('one').dataset.id = id; $('one').hidden = false; $('one').querySelector('[data-act=back]').focus();
+}
+function closeOne() { $('one').hidden = true; $('one').innerHTML = ''; }
+$('one').addEventListener('click', e => {
+  if (e.target === $('one')) return closeOne();
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const id = $('one').dataset.id, r = byId(id);
+  if (a.dataset.act === 'back') return closeOne();
+  const p = prog(id); p.saved = null; saveP(id); closeOne(); paintDock();
+  if (inFilter(r, filter)) { const here = pager.children[curIdx()]; (here || pager).insertAdjacentHTML(here ? 'afterend' : 'afterbegin', cardHTML(r)); fixColours(); observe(); }
+  toast('Back in your deck', 1400);
+});
+
+let restFrom = '';
+
+/* ---------- search: find a card by its name, saved ones too ---------- */
+function hits(q) {
+  q = q.trim().toLowerCase(); if (!q) return [];
+  const score = r => { const t = r.term.toLowerCase(); return t.startsWith(q) ? 3 : t.split(/[\s(/-]+/).some(w => w.startsWith(q)) ? 2 : t.includes(q) ? 1 : 0; };
+  return reels.map(r => [score(r), r]).filter(x => x[0]).sort((a, b) => b[0] - a[0] || a[1].term.localeCompare(b[1].term)).slice(0, 12).map(x => x[1]);
+}
+const row = r => `<li><button type="button" data-go="${esc(r.id)}">${esc(r.term)}<i>${P[r.id]?.saved ? 'Saved' : esc(tagsOf(r)[0])}</i></button></li>`;
+function suggest() {
+  const q = $('q').value.trim(), u = $('sugg');
+  if (!q) { const s = savedList().slice(0, 8); u.innerHTML = s.length ? `<li class="hd">Saved</li>` + s.map(row).join('') : ''; return; }
+  const h = hits(q);
+  u.innerHTML = h.length ? h.map(row).join('') : `<li class="hd">No card called “${esc(q.slice(0, 40))}”</li>`;
+}
+function openFind() { $('findScr').hidden = false; suggest(); $('q').focus(); }
+function closeFind() { $('q').value = ''; $('findScr').hidden = true; $('q').blur(); }
+function goTo(id) { if (P[id]?.saved) { openOne(id); return; } filter = ''; history.replaceState(null, '', location.pathname + location.search); render(id); }
+$('q').addEventListener('input', suggest);
+$('findBtn').addEventListener('click', openFind);
+$('findClose').addEventListener('click', closeFind);
+$('findScr').addEventListener('keydown', e => { if (e.key === 'Escape') closeFind(); });
+$('bar').addEventListener('submit', e => { e.preventDefault(); const h = hits($('q').value)[0]; if (h) { closeFind(); goTo(h.id); } });
+$('sugg').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { closeFind(); goTo(b.dataset.go); } });
+
+/* ---------- start: cards come from cards.json, saves stay on this phone ---------- */
+async function start() {
+  render();
+  try {
+    const res = await fetch('cards.json', { cache: 'no-cache' });
+    if (!res.ok) throw 0;
+    reels = (await res.json()).filter(r => r && r.term);
+  } catch (e) { reels = []; }
+  loaded = true; fromHash();
+}
+function fromHash() { const h = location.hash.slice(1); filter = FILTERS.some(f => f[0] === h) ? h : ''; render(); if (h === 'saved') openGrid(); }
+start();
+}
+</script>
+</body>
+</html>
