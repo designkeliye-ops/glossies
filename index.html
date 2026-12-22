@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="theme-color" content="#101010">
-<meta name="build" content="20261222194549">
+<meta name="build" content="20261222194830">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Glossies</title>
 <meta name="description" content="Glossies: tech and AI words as cards. Swipe down to save.">
@@ -33,9 +33,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.67;str
 /* top right: one floating capsule, search + the current filter (like Substack) */
 .badge{min-width:26px;height:22px;padding:0 7px;border-radius:7px;background:var(--chip);color:#cfcfcf;font-size:12px;font-weight:500;display:inline-grid;place-items:center}
 .cap2{position:fixed;z-index:45;top:var(--capT);right:max(12px,calc(50vw - var(--W) / 2 + 12px));height:44px;padding:0 4px;border-radius:22px;display:flex;align-items:center;gap:2px;color:#f2f2f2;background:rgba(38,38,38,.62);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:0 0 0 .5px rgba(255,255,255,.08),0 6px 20px rgba(0,0,0,.3)}
-.undo{position:fixed;z-index:45;top:var(--capT);left:max(12px,calc(50vw - var(--W) / 2 + 12px));width:44px;height:44px;border-radius:22px;display:grid;place-items:center;color:#f2f2f2;transition:opacity .2s,transform .2s var(--ease);background:rgba(38,38,38,.62);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:0 0 0 .5px rgba(255,255,255,.08),0 6px 20px rgba(0,0,0,.3)}
-.undo:active{transform:scale(.92)}
-.undo[disabled]{opacity:0;pointer-events:none;transform:scale(.8)}
+.undo{width:36px}
+.cap2 .undo[disabled]{opacity:.32;pointer-events:none}
 .cap2 button{height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center}
 .cap2 button:active{background:rgba(255,255,255,.1)}
 .srch{width:36px}
@@ -45,6 +44,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.67;str
 .fmenu{position:fixed;z-index:46;top:calc(var(--capT) + 52px);right:max(12px,calc(50vw - var(--W) / 2 + 12px));min-width:210px;padding:6px;border-radius:20px;display:flex;flex-direction:column;transform-origin:100% 0;animation:menuIn .22s var(--ease);background:rgba(38,38,38,.86);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:0 0 0 .5px rgba(255,255,255,.08),0 6px 20px rgba(0,0,0,.3)}
 @keyframes menuIn{from{opacity:0;transform:scale(.92) translateY(-6px)}}
 .fmenu button{height:44px;padding:0 12px;border-radius:14px;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;text-align:left}
+.fmenu hr{border:0;height:1px;margin:4px 12px;background:rgba(255,255,255,.1)}
 .fmenu button:active{background:rgba(255,255,255,.08)}
 .fmenu .rd{width:18px;height:18px;border-radius:9px;border:1.67px solid #8a8a8a;flex:none;display:grid;place-items:center}
 .fmenu button[aria-checked=true] .rd{border-color:#f2f2f2}
@@ -196,8 +196,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.67;str
 </style>
 </head>
 <body>
-<button type="button" class="undo" id="undoBtn" aria-label="Undo" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
-<div class="cap2"><button type="button" class="srch" id="findBtn" aria-label="Find a card"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button type="button" class="fbtn" id="fBtn" aria-haspopup="true" aria-expanded="false" aria-controls="filters"><span id="fLabel">All</span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+<div class="cap2"><button type="button" class="undo" id="undoBtn" aria-label="Undo" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button type="button" class="srch" id="findBtn" aria-label="Find a card"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button type="button" class="fbtn" id="fBtn" aria-haspopup="true" aria-expanded="false" aria-controls="filters"><span id="fLabel">All</span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
 <div class="fmenu" id="filters" role="menu" aria-label="Show" hidden></div>
 <main class="pager col" id="pager" tabindex="-1" aria-label="Cards. Swipe a card down to save it.">
   <article class="card endc"><div class="cbody"><h2>Loading your glossies…</h2></div></article>
@@ -239,11 +238,11 @@ const dayStr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.
 const today = () => dayStr(new Date());
 const TAG = { work: 'Your work', people: 'Writing', world: 'Around the World', base: 'Foundation', tricks: 'Claude tricks' };
 const RENAME = { Basics: 'Foundation', People: 'Writing', World: 'Around the World' };
-const FILTERS = [['', 'All'], ['world', 'Around the World'], ['foundation', 'Foundation'], ['writing', 'Writing'], ['work', 'Your work'], ['tricks', 'Claude tricks']];
+const FILTERS = [['', 'Unread'], ['all', 'All'], ['read', 'Read'], ['world', 'Around the World'], ['foundation', 'Foundation'], ['writing', 'Writing'], ['work', 'Your work'], ['tricks', 'Claude tricks']];
 const tagsOf = r => { const t = Array.isArray(r.tags) && r.tags.length ? r.tags.map(x => RENAME[x] || String(x)) : [TAG[r.track] || 'Foundation']; if (r.track === 'world' && !t.includes('Around the World')) t.unshift('Around the World'); return [...new Set(t)].slice(0, 2); };
 const has = (r, tr, tg) => r.track === tr || tagsOf(r).includes(tg);
 const isBasic = r => tagsOf(r).includes('Foundation') || r.track === 'base';
-const inFilter = (r, f) => !f || (f === 'world' ? has(r, 'world', 'Around the World') : f === 'foundation' ? isBasic(r) : f === 'work' ? has(r, 'work', 'Your work') : f === 'writing' ? has(r, 'people', 'Writing') : f === 'tricks' ? has(r, 'tricks', 'Claude tricks') : true);
+const inFilter = (r, f) => !f || f === 'all' || (f === 'read' ? !!P[r.id]?.read : f === 'world' ? has(r, 'world', 'Around the World') : f === 'foundation' ? isBasic(r) : f === 'work' ? has(r, 'work', 'Your work') : f === 'writing' ? has(r, 'people', 'Writing') : f === 'tricks' ? has(r, 'tricks', 'Claude tricks') : true);
 const NPAL = 10;
 const COL = {};   /* a card keeps one colour in the deck, the dock and the grid */
 const pal = id => { if (COL[id]) return COL[id]; let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'p' + (h % NPAL); };
@@ -283,7 +282,7 @@ function saveP(id) {
 /* ---------- the card (Figma 822:408) ---------- */
 function imgHTML(r) {
   const src = imgSrc(r);
-  const tags = `<div class="tags">${tagsOf(r).map(t => `<span class="tag">${tagIcon(t)}${esc(t)}</span>`).join('')}</div>`;
+  const tags = `<div class="tags">${P[r.id]?.read ? `<span class="tag">${I('<path d="M5 12.5l4.5 4.5L19 7"/>')}Read</span>` : ''}${tagsOf(r).map(t => `<span class="tag">${tagIcon(t)}${esc(t)}</span>`).join('')}</div>`;
   return `<div class="cimg">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" draggable="false">` : `<b class="glyph" aria-hidden="true">${esc((r.term || '?').trim()[0] || '?')}</b>`}${tags}<span class="go" aria-hidden="true">${ICON.open}</span></div>`;
 }
 const PULL = '';
@@ -339,7 +338,8 @@ function forYou() {
   restFrom = rest[0]?.id || '';
   return [...mixed, ...rest];
 }
-const listNow = () => filter ? order(reels.filter(r => !P[r.id]?.saved && !P[r.id]?.read && inFilter(r, filter))) : forYou();
+const readList = () => reels.filter(r => P[r.id]?.read && !P[r.id]?.saved).sort((a, b) => String(P[b.id].read).localeCompare(String(P[a.id].read)));
+const listNow = () => filter === 'all' ? [...forYou(), ...readList()] : filter === 'read' ? readList() : filter ? order(reels.filter(r => !P[r.id]?.saved && !P[r.id]?.read && inFilter(r, filter))) : forYou();
 function fixColours() {
   let prev = '';
   pager.querySelectorAll('.card[data-id]').forEach(el => {
@@ -358,7 +358,7 @@ function render(jumpId) {
   $('fLabel').textContent = FILTERS.find(f => f[0] === filter)[1];
   observe(); paintDock();
 }
-$('filters').innerHTML = FILTERS.map(([k, l]) => `<button type="button" role="menuitemradio" data-f="${k}" aria-checked="false"><span class="rd"></span>${l}</button>`).join('');
+$('filters').innerHTML = FILTERS.map(([k, l], i) => (i === 3 ? '<hr>' : '') + `<button type="button" role="menuitemradio" data-f="${k}" aria-checked="false"><span class="rd"></span>${l}</button>`).join('');
 const menu = open => { $('filters').hidden = !open; $('fBtn').setAttribute('aria-expanded', open); if (open) $('filters').querySelector('[aria-checked=true]')?.focus(); };
 $('fBtn').addEventListener('click', e => { e.stopPropagation(); menu($('filters').hidden); });
 document.addEventListener('pointerdown', e => { if (!$('filters').hidden && !e.target.closest('#filters,#fBtn')) menu(false); });
@@ -461,7 +461,7 @@ function saveCard(g) {
   const s = slot.width / r.width, tx = slot.left + slot.width / 2 - (r.left + r.width / 2), ty = slot.top - r.top;
   f.style.transition = 'transform .5s var(--ease), box-shadow .5s';
   f.style.transform = `translate(${tx}px,${ty}px) scale(${s})`; f.style.boxShadow = 'none';
-  const p = prog(id); p.saved = today(); saveP(id); pushUndo('save', id, [...pager.children].indexOf(g.c));
+  const p = prog(id); p.saved = today(); saveP(id); pushUndo('save', id, [...pager.children].indexOf(g.c), null);
   setTimeout(() => {
     f.remove(); paintDock(true);
     g.c.style.visibility = ''; g.c.classList.add('gone');
@@ -473,19 +473,19 @@ function readCard(g) {
   f.querySelector('.rdmark').style.opacity = 1;
   f.style.transition = 'transform .42s cubic-bezier(.4,0,.8,.4), opacity .42s';
   f.style.transform = `translateY(${-(r.bottom + 60)}px) scale(.86) rotate(6deg)`; f.style.opacity = '.4';
-  const p = prog(id); p.read = today(); saveP(id);
+  const p = prog(id), was = p.read || null; p.read = today(); saveP(id);
   setTimeout(() => {
     f.remove(); c.style.visibility = ''; c.classList.add('gone');
     setTimeout(() => { seenIO.unobserve(c); c.remove(); fixColours(); }, 380);
   }, 400);
-  pushUndo('read', id, at);
+  pushUndo('read', id, at, was);
 }
 /* undo: the last read or saved card comes back where it was */
 const undos = [];
-function pushUndo(kind, id, at) { undos.push({ kind, id, at }); if (undos.length > 50) undos.shift(); $('undoBtn').disabled = false; }
+function pushUndo(kind, id, at, was) { undos.push({ kind, id, at, was }); if (undos.length > 50) undos.shift(); $('undoBtn').disabled = false; }
 $('undoBtn').addEventListener('click', () => {
   const u = undos.pop(); $('undoBtn').disabled = !undos.length; if (!u) return;
-  const q = prog(u.id); q[u.kind === 'read' ? 'read' : 'saved'] = null; saveP(u.id); if (u.kind === 'save') paintDock();
+  const q = prog(u.id); q[u.kind === 'read' ? 'read' : 'saved'] = u.was; saveP(u.id); if (u.kind === 'save') paintDock();
   const r2 = byId(u.id); if (!r2 || pager.querySelector(`[data-id="${CSS.escape(u.id)}"]`)) return;
   const ref = pager.children[Math.min(u.at, pager.children.length - 1)];
   ref ? ref.insertAdjacentHTML('beforebegin', cardHTML(r2)) : pager.insertAdjacentHTML('beforeend', cardHTML(r2));
