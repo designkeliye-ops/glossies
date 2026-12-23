@@ -49,6 +49,10 @@ try:
 except (OSError, ValueError):
     pass
 
+for c in json.load(open(os.path.join(HERE, 'stock.json'))) if os.path.exists(os.path.join(HERE, 'stock.json')) else []:
+    if str(c.get('img', '')).startswith('img/'):  # pictures of glossies waiting in the stock
+        used.add(c['img'][4:])
+
 for name in os.listdir(OUT_IMG):  # pictures of removed cards
     if name not in used:
         os.remove(os.path.join(OUT_IMG, name))

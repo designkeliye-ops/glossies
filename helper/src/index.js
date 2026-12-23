@@ -19,10 +19,10 @@ const CARD_SCHEMA = {
   type: "object", additionalProperties: false, required: ["cards"],
   properties: { cards: { type: "array", items: {
     type: "object", additionalProperties: false,
-    required: ["id", "track", "level", "term", "from", "hook", "plain", "like", "you", "deeper", "examples", "uses", "related", "tags", "picture"],
+    required: ["id", "track", "level", "term", "from", "hook", "plain", "eli5", "like", "you", "deeper", "examples", "uses", "related", "tags", "picture"],
     properties: {
       id: S, track: { type: "string", enum: TRACKS }, level: { type: "string", enum: ["word", "idea", "big"] },
-      term: S, from: S, hook: S, plain: S, like: S, you: S,
+      term: S, from: S, hook: S, plain: S, eli5: S, like: S, you: S,
       deeper: { type: "array", items: S },
       examples: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "what", "url"], properties: { name: S, what: S, url: S } } },
       uses: { type: "array", items: S }, related: { type: "array", items: S },
@@ -88,7 +88,7 @@ async function more(client, { have, n }) {
     messages: [{ role: "user", content:
 `Write ${n} new glossies: tech, AI, business or data concepts useful to a designer working on AI products. Mix foundations and current ideas. Not plain English words, not niche jargon.
 Do NOT repeat any of these or close variants: ${JSON.stringify(list)}
-Fields: id kebab-case; term (acronyms with the expansion in brackets); from "Made for you"; hook = a concrete everyday scene, no definition; plain = 2-3 short sentences; like = one comparison to design work; you = what it means for a designer; deeper = 2 short paragraphs; examples = 1-2 real products, url only if certain else ""; uses 3-4; related 3-5; tags 1-3 (add "Foundation" to foundational words); picture = an English Wikipedia article title whose lead photo shows an everyday object matching the hook, never a logo or person.` }],
+Fields: id kebab-case; term (acronyms with the expansion in brackets); from "Made for you"; hook = a concrete everyday scene, no definition; plain = 2-3 short sentences; eli5 = the whole idea in 1-2 short sentences for a 5-year-old, with an everyday picture, no jargon; like = one comparison to design work; you = what it means for a designer; deeper = 2 short paragraphs; examples = 1-2 real products, url only if certain else ""; uses 3-4; related 3-5; tags 1-3 (add "Foundation" to foundational words); picture = an English Wikipedia article title whose lead photo shows an everyday object matching the hook, never a logo or person.` }],
   });
   const cards = JSON.parse(text).cards.slice(0, n);
   const today = new Date().toISOString().slice(0, 10);
