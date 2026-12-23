@@ -38,6 +38,17 @@ for f in sorted(glob.glob(os.path.join(LEARN, 'seed', '*.json'))):
     d.pop('ask', None)          # no Ask in the home-screen app
     cards.append(d)
 
+# keep what the morning robot added in the cloud (they have no seed file here)
+try:
+    seen = {c['id'] for c in cards}
+    for c in json.load(open(os.path.join(HERE, 'cards.json'))):
+        if c.get('bot') and c.get('id') not in seen:
+            cards.append(c)
+            if str(c.get('img', '')).startswith('img/'):
+                used.add(c['img'][4:])
+except (OSError, ValueError):
+    pass
+
 for name in os.listdir(OUT_IMG):  # pictures of removed cards
     if name not in used:
         os.remove(os.path.join(OUT_IMG, name))

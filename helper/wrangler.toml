@@ -1,0 +1,14 @@
+# Glossies helper: a tiny server that holds the API key, so the key never reaches the phone.
+name = "glossies-helper"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ORIGIN = "https://designkeliye-ops.github.io"
+
+# Daily caps live here (created by: npx wrangler kv namespace create COUNT).
+# Paste the id it prints below, then uncomment.
+# [[kv_namespaces]]
+# binding = "COUNT"
+# id = ""

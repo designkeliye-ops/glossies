@@ -1,0 +1,29 @@
+name: Morning glossies
+on:
+  schedule:
+    - cron: '30 0 * * *'   # 6:00 am India time, every day
+  workflow_dispatch: {}     # a "Run workflow" button, to make some now
+permissions:
+  contents: write
+concurrency: glossies
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet anthropic pillow
+      - run: python bot/daily.py
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: Save the new glossies
+        run: |
+          git config user.name "glossies-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cards.json img queue.txt
+          git diff --cached --quiet && exit 0
+          git commit -m "Morning glossies $(date -u +%F)"
+          git push

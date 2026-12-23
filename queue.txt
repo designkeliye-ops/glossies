@@ -1,0 +1,2 @@
+# Words you want a glossy for, one per line. The morning robot takes these first,
+# then fills the rest from this week's news. Edit this file on github.com from your phone.

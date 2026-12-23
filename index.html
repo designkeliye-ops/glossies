@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="theme-color" content="#101010">
-<meta name="build" content="20261222194830">
+<meta name="build" content="20261223142142">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Glossies</title>
 <meta name="description" content="Glossies: tech and AI words as cards. Swipe down to save.">
@@ -93,6 +93,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.67;str
 .pull{display:flex;align-items:center;gap:6px;margin:16px 0 0;font-size:12px;line-height:16px;color:var(--t3)}
 .pull svg.i{width:14px;height:14px}
 .endc{--cb:#1f1f20;--ck:#f2f2f2;--chipOn:rgba(255,255,255,.12);padding:22px 14px}
+.endc.busy h2::after{content:" · making more…";color:var(--dim);font-size:.6em;font-weight:500}
 .endc .cbody{display:flex;flex-direction:column;justify-content:center;gap:12px}
 .endc form{display:flex;flex-direction:column;gap:8px}
 .endc input{height:48px;border-radius:14px;border:0;background:#2c2c2e;padding:0 14px;outline:0}
@@ -185,6 +186,9 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.67;str
 #sugg button{width:100%;text-align:left;min-height:48px;padding:10px 12px;border-radius:14px;display:flex;gap:10px;align-items:center}
 #sugg button:hover,#sugg button:focus-visible{background:#1f1f1f}
 #sugg i{font-style:normal;font-size:13px;color:var(--dim);margin-left:auto;flex:none}
+#ans{margin:4px 12px 0;padding:14px 16px;border-radius:16px;background:#1b1b1b;font-size:15px;line-height:22px;color:#e6e6e6;white-space:pre-wrap}
+#ans.wait{color:var(--dim)}
+#sugg .askrow svg.i{width:18px;height:18px;flex:none;color:#cfcfcf}
 #sugg .hd{font-size:13px;font-weight:500;color:var(--dim);padding:12px 12px 4px}
 #toast{position:fixed;left:max(16px,calc(50vw - var(--W) / 2 + 16px));max-width:calc(var(--W) - 150px);top:var(--capT);min-height:44px;display:flex;align-items:center;z-index:90;background:#ececec;color:#141414;box-shadow:0 8px 28px rgba(0,0,0,.4);padding:10px 16px;border-radius:22px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px)}
 #toast.show{opacity:1}
@@ -222,7 +226,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.67;str
 <div class="bar" id="findScr" role="dialog" aria-modal="true" aria-label="Find a card" hidden>
   <form id="bar" autocomplete="off" role="search">
     <button type="button" class="x" id="findClose" aria-label="Close search"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <input id="q" placeholder="Find a card" aria-label="Find a card by its name" enterkeyhint="search">
+    <input id="q" placeholder="Find a card, or ask" aria-label="Find a card by its name" enterkeyhint="search">
   </form>
   <ul id="sugg"></ul>
 </div>
@@ -246,7 +250,7 @@ const inFilter = (r, f) => !f || f === 'all' || (f === 'read' ? !!P[r.id]?.read 
 const NPAL = 10;
 const COL = {};   /* a card keeps one colour in the deck, the dock and the grid */
 const pal = id => { if (COL[id]) return COL[id]; let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'p' + (h % NPAL); };
-const imgSrc = r => { const v = String(r.img || ''); return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : /^[A-Za-z0-9_-]{6,}$/.test(v) ? '/_blob/' + v : /^(\.?\/)?[\w./-]+\.(jpe?g|png|webp)$/i.test(v) && !v.includes('..') ? v : ''; };
+const imgSrc = r => { const v = String(r.img || ''); return /^https:\/\/(upload|thumb)\.wikimedia\.org\/[^"'<>\s]+$/.test(v) ? v : /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : /^[A-Za-z0-9_-]{6,}$/.test(v) ? '/_blob/' + v : /^(\.?\/)?[\w./-]+\.(jpe?g|png|webp)$/i.test(v) && !v.includes('..') ? v : ''; };
 const nice = d => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d || ''); if (!m) return ''; const t = new Date(+m[1], +m[2] - 1, +m[3]); return t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(t.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };
 const I = d => `<svg class="i" viewBox="0 0 24 24">${d}</svg>`;
 const ICON = {
@@ -263,6 +267,8 @@ const ICON = {
 const tagIcon = t => ({ 'Around the World': ICON.globe, 'Your work': ICON.work, Writing: ICON.pen, Foundation: ICON.layers, 'Claude tricks': ICON.spark })[t] || ICON.dot;
 
 let reels = [], P = {};
+const HELPER = '';   /* the Cloudflare helper, e.g. https://glossies-helper.<name>.workers.dev */
+const EXTRA = 'glossies-extra';   /* glossies made on the phone when the deck ran low */
 let filter = '', cur = null, loaded = false, thread = [];
 const LS = 'word-reels-progress';
 try { P = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { P = {}; }
@@ -465,7 +471,7 @@ function saveCard(g) {
   setTimeout(() => {
     f.remove(); paintDock(true);
     g.c.style.visibility = ''; g.c.classList.add('gone');
-    setTimeout(() => { seenIO.unobserve(g.c); g.c.remove(); fixColours(); }, 380);
+    setTimeout(() => { seenIO.unobserve(g.c); g.c.remove(); fixColours(); topUp(); }, 380);
   }, 480);
 }
 function readCard(g) {
@@ -479,6 +485,7 @@ function readCard(g) {
     setTimeout(() => { seenIO.unobserve(c); c.remove(); fixColours(); }, 380);
   }, 400);
   pushUndo('read', id, at, was);
+  setTimeout(topUp, 900);
 }
 /* undo: the last read or saved card comes back where it was */
 const undos = [];
@@ -663,10 +670,19 @@ function suggest() {
   const q = $('q').value.trim(), u = $('sugg');
   if (!q) { const s = savedList().slice(0, 8); u.innerHTML = s.length ? `<li class="hd">Saved</li>` + s.map(row).join('') : ''; return; }
   const h = hits(q);
-  u.innerHTML = h.length ? h.map(row).join('') : `<li class="hd">No card called “${esc(q.slice(0, 40))}”</li>`;
+  const askRow = HELPER ? `<li><button type="button" class="askrow" data-ask="1">${I('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>')}Ask AI: “${esc(q.slice(0, 60))}”</button></li>` : '';
+  u.innerHTML = (h.length ? h.map(row).join('') : `<li class="hd">No card called “${esc(q.slice(0, 40))}”</li>`) + askRow;
+}
+async function askAI() {
+  const q = $('q').value.trim(); if (!q || !HELPER) return;
+  const here = pager.children[curIdx()], r = here?.dataset.id ? byId(here.dataset.id) : null;
+  let a = $('ans'); if (!a) { $('sugg').insertAdjacentHTML('beforebegin', '<div id="ans" role="status" aria-live="polite"></div>'); a = $('ans'); }
+  a.className = 'wait'; a.textContent = 'Asking…';
+  try { const { answer } = await helper('/ask', { q, card: r ? { term: r.term, plain: r.plain } : null }); a.className = ''; a.textContent = answer || 'No answer came back.'; }
+  catch (e) { a.className = ''; a.textContent = e.message; }
 }
 function openFind() { $('findScr').hidden = false; suggest(); $('q').focus(); }
-function closeFind() { $('q').value = ''; $('findScr').hidden = true; $('q').blur(); setTimeout(home, 60); }
+function closeFind() { $('q').value = ''; $('ans')?.remove(); $('findScr').hidden = true; $('q').blur(); setTimeout(home, 60); }
 function home() { if (scrollX || scrollY) scrollTo(0, 0); }
 visualViewport?.addEventListener('resize', () => setTimeout(home, 60)); addEventListener('scroll', home);
 function goTo(id) { if (P[id]?.saved || P[id]?.read) { openOne(id); return; } filter = ''; history.replaceState(null, '', location.pathname + location.search); render(id); }
@@ -674,8 +690,8 @@ $('q').addEventListener('input', suggest);
 $('findBtn').addEventListener('click', openFind);
 $('findClose').addEventListener('click', closeFind);
 $('findScr').addEventListener('keydown', e => { if (e.key === 'Escape') closeFind(); });
-$('bar').addEventListener('submit', e => { e.preventDefault(); const h = hits($('q').value)[0]; if (h) { closeFind(); goTo(h.id); } });
-$('sugg').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { closeFind(); goTo(b.dataset.go); } });
+$('bar').addEventListener('submit', e => { e.preventDefault(); const q = $('q').value, h = hits(q)[0]; if (h && (!HELPER || nk(h.term) === nk(q) || nk(h.term).startsWith(nk(q)))) { closeFind(); goTo(h.id); } else if (HELPER) askAI(); });
+$('sugg').addEventListener('click', e => { if (e.target.closest('[data-ask]')) return askAI(); const b = e.target.closest('[data-go]'); if (b) { closeFind(); goTo(b.dataset.go); } });
 
 /* ---------- start: cards come from cards.json, saves stay on this phone ---------- */
 /* the phone keeps an old copy: on open, look for a newer build and load it */
@@ -688,6 +704,32 @@ async function fresh() {
   } catch (e) {}
 }
 fresh(); document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh(); });
+/* ---------- the helper: more glossies when the deck runs low, and Ask ---------- */
+const nk = t => String(t).toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+async function helper(path, body) {
+  const r = await fetch(HELPER + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Couldn\'t reach the AI.');
+  return j;
+}
+let topping = false, toppedAt = 0;
+async function topUp() {
+  if (!HELPER || topping || filter || Date.now() - toppedAt < 30000 || !navigator.onLine) return;
+  const left = [...pager.querySelectorAll('.card[data-id]')].length - Math.max(0, curIdx());
+  if (left > 3) return;
+  topping = true; toppedAt = Date.now(); pager.querySelector('.endc')?.classList.add('busy');
+  try {
+    const { cards = [] } = await helper('/more', { have: reels.map(r => r.term), n: 5 });
+    const known = new Set(reels.map(r => nk(r.term))), fresh = cards.filter(c => c && c.term && !known.has(nk(c.term)));
+    if (!fresh.length) return;
+    reels.push(...fresh);
+    try { const keep = JSON.parse(localStorage.getItem(EXTRA) || '[]'); localStorage.setItem(EXTRA, JSON.stringify([...keep, ...fresh].slice(-200))); } catch (e) {}
+    const end = pager.querySelector('.endc');
+    if (!filter) { end ? end.insertAdjacentHTML('beforebegin', fresh.map(cardHTML).join('')) : pager.insertAdjacentHTML('beforeend', fresh.map(cardHTML).join('')); fixColours(); observe(); }
+  } catch (e) { /* quiet: the deck still has its end card */ }
+  finally { topping = false; pager.querySelector('.endc')?.classList.remove('busy'); }
+}
+pager.addEventListener('scrollend', () => topUp());
 async function start() {
   render();
   try {
@@ -695,7 +737,8 @@ async function start() {
     if (!res.ok) throw 0;
     reels = (await res.json()).filter(r => r && r.term);
   } catch (e) { reels = []; }
-  loaded = true; fromHash();
+  try { const known = new Set(reels.map(r => nk(r.term))); reels.push(...JSON.parse(localStorage.getItem(EXTRA) || '[]').filter(r => r && r.term && !known.has(nk(r.term)))); } catch (e) {}
+  loaded = true; fromHash(); topUp();
 }
 function fromHash() { const h = location.hash.slice(1); filter = FILTERS.some(f => f[0] === h) ? h : ''; render(); if (h === 'saved') openGrid(); }
 start();
