@@ -79,7 +79,7 @@ CARD_GUIDE = """Write one glossy per pick. Fields:
 - from: where it came up, e.g. "The Verge · <headline>" or "Your queue".
 - hook: a concrete everyday scene, 1-2 sentences, no definition yet.
 - plain: 2-3 short sentences, what it is.
-- eli5: the whole idea in 1-2 short sentences, as you would tell a 5-year-old, with an everyday picture (a sandpit, a recipe card, a light switch). No jargon at all.
+- eli5: 3-4 short sentences for someone who knows nothing about the field. First the background (what world this lives in and why it exists), then the idea with an everyday picture (a sandpit, a recipe card, a light switch), then why it matters. No jargon; explain any word a newcomer would not know.
 - like: one comparison to design work.
 - you: 1-2 sentences, what it means for a designer building AI products.
 - deeper: 2-3 short paragraphs, one level deeper.

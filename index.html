@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="theme-color" content="#101010">
-<meta name="build" content="20261223154122">
+<meta name="build" content="20261223154546">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Glossies</title>
 <meta name="description" content="Glossies: tech and AI words as cards. Swipe down to save.">
@@ -149,12 +149,9 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.67;str
 .dock.ready .dk-front{transform:translateY(-6px)}
 .dock.ready .dk-front path{stroke:rgba(255,255,255,.22)}
 .dk-empty{font:var(--f-label);font-weight:400;position:absolute;left:0;right:0;top:52px;text-align:center;color:var(--dim)}
-.dk-pill{font:var(--f-label);position:absolute;left:50%;top:46px;transform:translateX(-50%);height:28px;padding:0;color:var(--ink2);display:flex;align-items:center;gap:6px;white-space:nowrap;transition:transform .3s var(--ease)}
+.dk-pill{font:var(--f-label);position:absolute;left:50%;top:22px;transform:translateX(-50%);height:36px;padding:0 var(--s3);border-radius:var(--r-s);background:rgba(40,40,40,.62);color:#fff;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);display:flex;align-items:center;gap:6px;white-space:nowrap;transition:transform .3s var(--ease)}
 .dk-pill svg.i{width:16px;height:16px}
 .dk-pill.bump{transform:translateX(-50%) scale(1.08)}
-.dk-empty{transition:transform .25s var(--ease)}
-.dock.ready .dk-empty{transform:translateY(-6px)}
-.dock.ready .dk-pill{transform:translateX(-50%) translateY(-6px)}
 [hidden]{display:none!important}
 
 /* saved grid: opens out of the dock (layout from the Memories reference) */
