@@ -478,17 +478,27 @@ function settle(g) {
   const f = g.f; f.style.transition = 'transform .32s var(--ease)'; f.style.transform = 'none';
   setTimeout(() => { f.remove(); g.c.style.visibility = ''; }, 330);
 }
+/* close the hole a saved or read card leaves: the next cards slide straight into its place */
+function closeGap(c) {
+  const r0 = c.getBoundingClientRect(), after = [];
+  for (let el = c.nextElementSibling; el && after.length < 2; el = el.nextElementSibling) if (el.matches('.card')) after.push(el);
+  const dx = after[0] ? after[0].getBoundingClientRect().left - r0.left : 0, sl = pager.scrollLeft;
+  pager.style.scrollSnapType = 'none';
+  seenIO.unobserve(c); c.remove(); pager.scrollLeft = sl;
+  after.forEach(el => { el.style.transition = 'none'; el.style.transform = `translateX(${dx}px)`; });
+  pager.offsetWidth;
+  after.forEach(el => { el.style.transition = 'transform .45s var(--ease)'; el.style.transform = ''; });
+  setTimeout(() => { after.forEach(el => { el.style.transition = ''; }); pager.style.scrollSnapType = ''; }, 470);
+  fixColours();
+}
 function saveCard(g) {
   const id = g.c.dataset.id, f = g.f, slot = $('dkSlot').getBoundingClientRect(), r = g.r;
   const s = slot.width / r.width, tx = slot.left + slot.width / 2 - (r.left + r.width / 2), ty = slot.top - r.top;
   f.style.transition = 'transform .5s var(--ease), box-shadow .5s';
   f.style.transform = `translate(${tx}px,${ty}px) scale(${s})`; f.style.boxShadow = 'none';
   const p = prog(id); p.saved = today(); saveP(id); pushUndo('save', id, [...pager.children].indexOf(g.c), null);
-  setTimeout(() => {
-    f.remove(); paintDock(true);
-    g.c.style.visibility = ''; g.c.classList.add('gone');
-    setTimeout(() => { seenIO.unobserve(g.c); g.c.remove(); fixColours(); topUp(); }, 380);
-  }, 480);
+  setTimeout(() => closeGap(g.c), 160);
+  setTimeout(() => { f.remove(); paintDock(true); topUp(); }, 480);
 }
 function readCard(g) {
   const id = g.c.dataset.id, f = g.f, r = g.r, c = g.c, at = [...pager.children].indexOf(c);
@@ -496,10 +506,8 @@ function readCard(g) {
   f.style.transition = 'transform .42s cubic-bezier(.4,0,.8,.4), opacity .42s';
   f.style.transform = `translateY(${-(r.bottom + 60)}px) scale(.86) rotate(6deg)`; f.style.opacity = '.4';
   const p = prog(id), was = p.read || null; p.read = today(); saveP(id);
-  setTimeout(() => {
-    f.remove(); c.style.visibility = ''; c.classList.add('gone');
-    setTimeout(() => { seenIO.unobserve(c); c.remove(); fixColours(); }, 380);
-  }, 400);
+  setTimeout(() => closeGap(c), 120);
+  setTimeout(() => f.remove(), 400);
   pushUndo('read', id, at, was);
   setTimeout(topUp, 900);
 }
