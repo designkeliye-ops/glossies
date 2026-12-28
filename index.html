@@ -635,9 +635,10 @@ $('gRm').addEventListener('click', () => {
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function fromPocket(t, i) {   /* a tile sitting in the folder, the width of the card that peeks out of it */
   const d = $('dkSlot').getBoundingClientRect(), r = t.getBoundingClientRect(), k = d.width / r.width;
-  return { x: d.left + d.width / 2 - (r.left + r.width / 2), y: d.top + 2 + Math.min(i, 3) * 3 - r.top, k, rot: (i % 2 ? 1 : -1) * (2 + (i * 5) % 4) };
+  return { x: d.left + d.width / 2 - (r.left + r.width / 2), y: d.top + 2 + Math.min(i, 3) * 3 - r.top, k, rot: (i % 2 ? 1 : -1) * (6 + (i * 7) % 8), dx: ((i * 37) % 41) - 20 };
 }
-const inPocket = o => `translate(${o.x}px,${o.y}px) scale(${o.k})`, outOfPocket = o => `translate(${o.x}px,${o.y - 190}px) scale(${o.k * .72}) rotate(${o.rot}deg)`;
+const inPocket = o => `translate(${o.x}px,${o.y}px) scale(${o.k})`, outOfPocket = o => `translate(${o.x + o.dx}px,${o.y - 190}px) scale(${o.k * .72}) rotate(${o.rot}deg)`,
+  nearPocket = o => `translate(${o.x + o.dx / 3}px,${o.y - 40}px) scale(${o.k * .92}) rotate(${o.rot / 3}deg)`;   /* tilted in flight, straight once it lands */
 const dockOut = [{ transform: 'translateX(-50%)', opacity: 1 }, { transform: 'translateX(-50%) translateY(110%)', opacity: 0 }];
 const veil = [{ backgroundColor: 'rgba(12,12,12,0)', backdropFilter: 'blur(0px)', WebkitBackdropFilter: 'blur(0px)' }, { backgroundColor: 'rgba(12,12,12,.62)', backdropFilter: 'blur(22px)', WebkitBackdropFilter: 'blur(22px)' }];
 const seen = () => [...$('gl').querySelectorAll('.tile')].filter(t => t.getBoundingClientRect().top < innerHeight);
@@ -651,7 +652,7 @@ function openGrid() {
   const tiles = seen();
   tiles.forEach((t, i) => {
     const o = fromPocket(t, i); t.style.transformOrigin = '50% 0';
-    t.animate([{ transform: inPocket(o) }, { transform: outOfPocket(o), offset: .38, easing: 'cubic-bezier(.3,.7,.2,1)' }, { transform: 'none' }],
+    t.animate([{ transform: inPocket(o) }, { transform: outOfPocket(o), offset: .38, easing: 'cubic-bezier(.3,.7,.2,1)' }, { transform: `rotate(${-o.rot / 6}deg)`, offset: .82 }, { transform: 'none' }],
       { duration: 720, delay: 40 + Math.min(i, 9) * 70, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'backwards' }).finished.then(() => t.style.transformOrigin = '', () => {});
   });
   const out = 40 + Math.min(tiles.length - 1, 9) * 70 + 300;
@@ -669,8 +670,8 @@ function closeGrid() {
   dock.animate([...dockOut].reverse(), { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
   const tiles = seen().reverse();
   tiles.forEach((t, i) => { const o = fromPocket(t, tiles.length - 1 - i); t.style.transformOrigin = '50% 0';
-    t.animate([{ transform: 'none' }, { transform: outOfPocket(o), offset: .55 }, { transform: inPocket(o) }], { duration: 520, delay: 120 + Math.min(i, 9) * 45, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }); });
-  const end = 120 + Math.min(tiles.length, 9) * 45 + 520;
+    t.animate([{ transform: 'none' }, { transform: outOfPocket(o), offset: .45 }, { transform: nearPocket(o), offset: .82 }, { transform: inPocket(o) }], { duration: 560, delay: 120 + Math.min(i, 9) * 45, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }); });
+  const end = 120 + Math.min(tiles.length, 9) * 45 + 560;
   g.querySelector('header').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
   g.animate([...veil].reverse(), { duration: 300, delay: end - 300, fill: 'forwards' });
   setTimeout(done, end);
