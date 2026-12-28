@@ -152,6 +152,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.67;str
 .dk-pill{font:var(--f-label);position:absolute;left:50%;top:22px;transform:translateX(-50%);height:36px;padding:0 var(--s3);border-radius:var(--r-s);background:rgba(40,40,40,.62);color:#fff;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);display:flex;align-items:center;gap:6px;white-space:nowrap;transition:transform .3s var(--ease)}
 .dk-pill svg.i{width:16px;height:16px}
 .dk-pill.bump{transform:translateX(-50%) scale(1.08)}
+.dock.front.over{z-index:60}  /* above the Saved grid while cards come out of the folder */
 [hidden]{display:none!important}
 
 /* saved grid: opens out of the dock (layout from the Memories reference) */
@@ -632,29 +633,47 @@ $('gRm').addEventListener('click', () => {
   if (!savedList().length) closeGrid();
 });
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-function fromDock(t, i) {   /* where a tile sits, seen from the dock */
-  const d = $('dkSlot').getBoundingClientRect(), r = t.getBoundingClientRect(), rot = (i % 2 ? 1 : -1) * (5 + (i * 7) % 7);
-  return { x: d.left + d.width / 2 - (r.left + r.width / 2), y: d.top + 30 - (r.top + r.height / 2), rot };
+function fromPocket(t, i) {   /* a tile sitting in the folder, the width of the card that peeks out of it */
+  const d = $('dkSlot').getBoundingClientRect(), r = t.getBoundingClientRect(), k = d.width / r.width;
+  return { x: d.left + d.width / 2 - (r.left + r.width / 2), y: d.top + 2 + Math.min(i, 3) * 3 - r.top, k, rot: (i % 2 ? 1 : -1) * (2 + (i * 5) % 4) };
 }
+const inPocket = o => `translate(${o.x}px,${o.y}px) scale(${o.k})`, outOfPocket = o => `translate(${o.x}px,${o.y - 190}px) scale(${o.k * .72}) rotate(${o.rot}deg)`;
+const dockOut = [{ transform: 'translateX(-50%)', opacity: 1 }, { transform: 'translateX(-50%) translateY(110%)', opacity: 0 }];
+const veil = [{ backgroundColor: 'rgba(12,12,12,0)', backdropFilter: 'blur(0px)', WebkitBackdropFilter: 'blur(0px)' }, { backgroundColor: 'rgba(12,12,12,.62)', backdropFilter: 'blur(22px)', WebkitBackdropFilter: 'blur(22px)' }];
+const seen = () => [...$('gl').querySelectorAll('.tile')].filter(t => t.getBoundingClientRect().top < innerHeight);
 function openGrid() {
-  paintGrid(); const g = $('grid'); g.hidden = false; $('gridClose').focus({ preventScroll: true });
-  if (still()) return;
-  g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
-  $('gl').querySelectorAll('.tile').forEach((t, i) => {
-    const o = fromDock(t, i);
-    t.animate([{ transform: `translate(${o.x}px,${o.y}px) scale(.42) rotate(${o.rot}deg)` }, { transform: `translate(0,-6px) rotate(${o.rot / 4}deg)`, offset: .78 }, { transform: 'none' }],
-      { duration: 620, delay: 90 + Math.min(i, 14) * 60, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+  paintGrid(); const g = $('grid'), dock = $('dock'); g.hidden = false; $('gridClose').focus({ preventScroll: true });
+  if (still()) { dock.style.visibility = 'hidden'; return; }
+  /* the folder stays in front while the cards come up out of it, then it slides away */
+  dock.classList.add('over'); $('dkSlot').style.opacity = 0;
+  g.animate(veil, { duration: 360, easing: 'ease-out' });
+  g.querySelector('header').animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 200, fill: 'backwards' });
+  const tiles = seen();
+  tiles.forEach((t, i) => {
+    const o = fromPocket(t, i); t.style.transformOrigin = '50% 0';
+    t.animate([{ transform: inPocket(o) }, { transform: outOfPocket(o), offset: .38, easing: 'cubic-bezier(.3,.7,.2,1)' }, { transform: 'none' }],
+      { duration: 720, delay: 40 + Math.min(i, 9) * 70, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'backwards' }).finished.then(() => t.style.transformOrigin = '', () => {});
   });
+  const out = 40 + Math.min(tiles.length - 1, 9) * 70 + 300;
+  dock.animate(dockOut, { duration: 260, delay: out, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
+  clearTimeout(g._t); g._t = setTimeout(() => dock.classList.remove('over'), out + 260);
 }
 function closeGrid() {
-  const g = $('grid'); if (g.hidden || g._closing) return;
-  const done = () => { g.getAnimations({ subtree: true }).forEach(a => a.cancel()); setSel(null); g.hidden = true; g._closing = false; $('dockBtn').focus({ preventScroll: true }); };
+  const g = $('grid'), dock = $('dock'); if (g.hidden || g._closing) return;
+  const done = () => { g.getAnimations({ subtree: true }).forEach(a => a.cancel()); dock.getAnimations().forEach(a => a.cancel()); dock.classList.remove('over'); dock.style.visibility = '';
+    $('dkSlot').style.opacity = ''; setSel(null); g.hidden = true; g._closing = false; $('dockBtn').focus({ preventScroll: true }); };
   if (still()) return done();
-  g._closing = true;
-  const tiles = [...$('gl').querySelectorAll('.tile')].filter(t => t.getBoundingClientRect().top < innerHeight);
-  tiles.reverse().forEach((t, i) => { const o = fromDock(t, i); t.animate([{ transform: 'none' }, { transform: `translate(${o.x}px,${o.y}px) scale(.4) rotate(${o.rot}deg)` }], { duration: 340, delay: Math.min(i, 10) * 30, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' }); });
-  g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, delay: 260 + Math.min(tiles.length, 10) * 30, fill: 'forwards' });
-  setTimeout(done, 460 + Math.min(tiles.length, 10) * 30);
+  g._closing = true; clearTimeout(g._t);
+  /* the folder comes back up first, then the cards drop back into it */
+  dock.getAnimations().forEach(a => a.cancel()); dock.classList.add('over');
+  dock.animate([...dockOut].reverse(), { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  const tiles = seen().reverse();
+  tiles.forEach((t, i) => { const o = fromPocket(t, tiles.length - 1 - i); t.style.transformOrigin = '50% 0';
+    t.animate([{ transform: 'none' }, { transform: outOfPocket(o), offset: .55 }, { transform: inPocket(o) }], { duration: 520, delay: 120 + Math.min(i, 9) * 45, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }); });
+  const end = 120 + Math.min(tiles.length, 9) * 45 + 520;
+  g.querySelector('header').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
+  g.animate([...veil].reverse(), { duration: 300, delay: end - 300, fill: 'forwards' });
+  setTimeout(done, end);
 }
 $('dockBtn').addEventListener('click', openGrid);
 $('gridClose').addEventListener('click', closeGrid);
